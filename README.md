@@ -22,7 +22,7 @@ cd source
 ./gradlew :app:assembleDebug -PuniversalOnly=true
 ```
 
-GitHub Actions builds the APK with JDK 21 and Android SDK 37. Build downloads appear in the completed run's Artifacts section. The Android artifact is an installable personal debug build, not a Play Store release. Its debug signing identity is retained in an Actions cache for subsequent personal updates. If that cache is deleted, a later build can require reinstalling.
+GitHub Actions builds the APK with JDK 21 and Android SDK 37. Build downloads appear in the completed run's Artifacts section. The Android artifact is an installable personal debug build, not a Play Store release. Its debug signing identity is created at the explicit `.echo-signing/debug.keystore` path used by Gradle and retained in an Actions cache for subsequent personal updates. If that cache is deleted, a later build can require reinstalling.
 
 Windows: use the completed `Build ECHO Windows` run and download `ECHO-Windows`. Extract the complete portable ZIP and run `ECHO.exe`; keep its other files beside it.
 
@@ -42,4 +42,4 @@ GPL-3.0-only. Original copyrights, licence and third-party notices are retained 
 
 ## 0.1.1 fix
 
-Removes the inherited mandatory-update screen and clears remembered upstream update offers and APKs. ECHO updates are installed manually using this repository's builds. Uses the approved three-bar E mark in launcher, splash, notification and Windows assets. Version code 2 and the existing cached signing key allow an update over 0.1.0 without clearing the music library.
+Removes the inherited mandatory-update screen and clears remembered upstream update offers and APKs. ECHO updates are installed manually using this repository's builds. Uses the approved three-bar E mark in launcher, splash, notification and Windows assets. Version code is 2. The original 0.1.0 runner did not retain its generated signing key, so 0.1.1 needs one reinstall; Android cannot update an APK signed by a different key. The repaired signing workflow uses an explicit key path for later updates. Cache eviction or deletion can still require a new signing identity.

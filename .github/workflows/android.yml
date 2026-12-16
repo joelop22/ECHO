@@ -11,6 +11,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   android:
+    if: ${{ !contains(github.event.head_commit.message, '[signing-only]') }}
+    env:
+      ECHO_DEBUG_KEYSTORE: ${{ github.workspace }}/.echo-signing/debug.keystore
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -32,8 +35,14 @@ jobs:
         run: python3 scripts/prepare.py source
       - uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: echo-personal-debug-signing-v1
+          path: ${{ github.workspace }}/.echo-signing/debug.keystore
+          key: echo-explicit-debug-signing-v2
+      - name: Ensure the retained debug signing key exists
+        run: |
+          mkdir -p .echo-signing
+          if [ ! -f "$ECHO_DEBUG_KEYSTORE" ]; then
+            keytool -genkeypair -noprompt -keystore "$ECHO_DEBUG_KEYSTORE" -storepass android -keypass android -alias androiddebugkey -dname 'CN=ECHO Personal, O=ECHO, C=IN' -keyalg RSA -keysize 2048 -validity 10000
+          fi
       - name: Build installable APK
         working-directory: source
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug -PuniversalOnly=true

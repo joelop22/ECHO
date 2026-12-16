@@ -1,0 +1,54 @@
+name: Package ECHO with retained signing key
+on:
+  push:
+    paths: ['.github/workflows/signing-repair.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: echo-android-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: build-tools;36.0.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: ECHO-Android
+          run-id: 49857404390
+          github-token: ${{ github.token }}
+          path: tested-build
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.echo-signing/debug.keystore
+          key: echo-explicit-debug-signing-v2
+      - name: Retain a key at the exact path used for signing
+        run: |
+          mkdir -p .echo-signing
+          if [ ! -f .echo-signing/debug.keystore ]; then
+            keytool -genkeypair -noprompt -keystore .echo-signing/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname 'CN=ECHO Personal, O=ECHO, C=IN' -keyalg RSA -keysize 2048 -validity 10000
+          fi
+      - name: Sign and verify the tested APK
+        run: |
+          cd tested-build
+          sha256sum --check SHA256SUMS.txt
+          cd ..
+          mkdir -p dist
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks .echo-signing/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out dist/ECHO-0.1.1-android.apk tested-build/ECHO-0.1.1-android.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs dist/ECHO-0.1.1-android.apk
+          cd dist
+          sha256sum *.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-Android
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

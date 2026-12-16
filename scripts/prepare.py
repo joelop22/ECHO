@@ -20,6 +20,10 @@ change('app/build.gradle.kts','applicationId = "com.opentune"','applicationId = 
 change('app/build.gradle.kts','versionCode = 48','versionCode = 2')
 change('app/build.gradle.kts','versionName = "1.2.0"','versionName = "0.1.1"')
 change('app/src/main/res/values/strings.xml','>NepTune<','>ECHO<')
+change('app/build.gradle.kts','    signingConfigs {','''    signingConfigs {
+        getByName("debug") {
+            System.getenv("ECHO_DEBUG_KEYSTORE")?.let { storeFile = file(it) }
+        }''')
 # Telegram is optional in this personal debug build; missing TDLib is detected at runtime.
 change('app/build.gradle.kts', 'providers.gradleProperty("requireTdlib").map { it.toBoolean() }.getOrElse(false) ||\n    providers.environmentVariable("CI").map { it == "true" }.getOrElse(false)', 'providers.gradleProperty("requireTdlib").map { it.toBoolean() }.getOrElse(false)')
 p='core/src/main/java/com/opentune/data/settings/AppSettings.kt'
