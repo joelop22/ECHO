@@ -43,3 +43,15 @@ GPL-3.0-only. Original copyrights, licence and third-party notices are retained 
 ## 0.1.1 fix
 
 Removes the inherited mandatory-update screen and clears remembered upstream update offers and APKs. ECHO updates are installed manually using this repository's builds. Uses the approved three-bar E mark in launcher, splash, notification and Windows assets. Version code is 2. The original 0.1.0 runner did not retain its generated signing key, so 0.1.1 needs one reinstall; Android cannot update an APK signed by a different key. The repaired signing workflow uses an explicit key path for later updates. Cache eviction or deletion can still require a new signing identity.
+
+## 0.2.0 · ECHO Black Glass
+
+The native Android Home, Search, Library, player, Profile, Settings, Appearance and welcome screens now use ECHO's own layouts. Android retains its existing playback service, downloads, lyrics, queue, sleep timer, Exportify import, room and device protocols, widgets and Android Auto. Search supports loading additional results.
+
+Windows has ECHO Home, Search, Library, playlist, Profile and settings pages, a new floating player and capsule navigation, native-bridge playback, local likes, and local playlist backup and restore. Empty and offline states show the actual library rather than sample songs or invented listening counts.
+
+Both platforms use a black page canvas, artwork only inside covers/cards, Neptune's real liquid lens, and ECHO's three-bar E opening reveal. Motion and simpler-glass preferences are available. Original source and licence notices remain intact.
+
+Validation: Android CI compiles and signs the APK, verifies its application identity, and runs core import/update/room/device tests. Windows CI type-checks both the React app and Electron bridge, tests import/matching/library/room/device behaviour and desktop transport/storage, then packages the portable ZIP. Browser QA covers local library creation and persistence, settings and navigation. Live account streaming, multiple physical devices and a car head unit still require device testing.
+
+Windows backups and Android backups use their respective native library formats; they are not cross-platform restore files.

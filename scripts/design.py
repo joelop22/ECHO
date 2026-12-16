@@ -13,6 +13,9 @@ def change(path, before, after):
         raise SystemExit(f'ECHO design patch no longer applies: {path}: {before[:90]}')
     file.write_text(text.replace(before, after, 1), encoding='utf-8')
 
+change('app/src/main/java/com/opentune/MainActivity.kt',
+       'if (welcome) WelcomeScreen(onDone = {}) else AppRoot(vm)',
+       'if (welcome) com.opentune.ui.EchoWelcomeScreen(onDone = {}) else AppRoot(vm)')
 app = 'app/src/main/java/com/opentune/ui/AppRoot.kt'
 change(app, '                            HomeScreen(', '                            EchoHomeScreen(')
 change(app, 'LibraryScreen(contentPadding = content, actions = actions, nav = libraryNav)',

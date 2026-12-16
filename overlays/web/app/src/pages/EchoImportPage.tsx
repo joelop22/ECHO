@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { EchoDialog } from '@/echo/design';
 import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Check, FileUp, ExternalLink, Search, X, LoaderCircle } from 'lucide-react';
 import type { SpotifyTrack } from '@opentune/shared/bridge';
@@ -54,8 +55,8 @@ export default function EchoImportPage(){
       <div className="echo-import-rows">{rows.map((r,index)=><article key={`${r.list}-${index}`}><span className="echo-status">{!r.done?<LoaderCircle size={19}/>:r.match?<Check size={19}/>:<Search size={19}/>}</span><div><strong>{r.original.title}</strong><p>{r.original.artist} · {lists[r.list]?.name}</p><small>{r.match?`${r.match.title} — ${r.match.artists.map(a=>a.name).join(', ')}`:r.error??'Finding a recording…'}</small></div>
         <button className="echo-button secondary" disabled={busy} onClick={()=>{lookup.current++;setEdit(index);setQuery(`${r.original.title} ${r.original.artist}`);setHits([]);setLooking(false);}}>Choose recording</button></article>)}</div>
       <button className="echo-button" disabled={busy||!matched} onClick={save}>Save {matched} matched songs</button><p className="echo-footnote">Only matched songs are saved. Review the remaining songs before continuing.</p></>}
-    {edit!==null&&<div className="echo-modal-scrim"><section className="echo-modal" role="dialog" aria-modal="true" aria-label="Choose recording"><button className="echo-modal-close" aria-label="Close" onClick={close}><X/></button><h2>Choose recording</h2>
+    {edit!==null&&<EchoDialog title="Choose recording" onClose={close}>
       <form className="echo-create" onSubmit={e=>{e.preventDefault();void find();}}><input aria-label="Search for a recording" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/><button className="echo-button" disabled={looking}>Search</button></form>
-      {looking&&<p>Searching…</p>}{hits.map(track=><button key={track.videoId} className="echo-recording" onClick={()=>{update(edit,{match:track,error:null,done:true});close();}}><strong>{track.title}</strong><span>{track.artists.map(a=>a.name).join(', ')} · {track.durationSec?`${Math.floor(track.durationSec/60)}:${String(track.durationSec%60).padStart(2,'0')}`:''}</span></button>)}</section></div>}
+      {looking&&<p>Searching…</p>}{hits.map(track=><button key={track.videoId} className="echo-recording" onClick={()=>{update(edit,{match:track,error:null,done:true});close();}}><strong>{track.title}</strong><span>{track.artists.map(a=>a.name).join(', ')} · {track.durationSec?`${Math.floor(track.durationSec/60)}:${String(track.durationSec%60).padStart(2,'0')}`:''}</span></button>)}</EchoDialog>}
   </section>;
 }

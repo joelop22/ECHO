@@ -26,6 +26,7 @@ import com.opentune.ui.components.SongListItem
 import com.opentune.ui.theme.AppIcons
 import com.opentune.ui.theme.Text
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /** A fresh, single search surface; a new request cancels the old one. */
 @Composable
@@ -37,13 +38,23 @@ fun EchoSearchScreen(contentPadding: PaddingValues, currentVideoId: String?, isP
     var filter by rememberSaveable { mutableStateOf("All") }
     var result by remember { mutableStateOf<UiState<List<SearchResult>>>(UiState.Loading) }
     var retry by remember { mutableIntStateOf(0) }
+    var nextToken by remember { mutableStateOf<String?>(null) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var moreError by remember { mutableStateOf<String?>(null) }
+    var generation by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
     val recentSearches by AppSettings.recentSearches.collectAsState()
     val records by History.records.collectAsState()
     val recentSongs = remember(records) { History.recents(records, 3) }
     LaunchedEffect(submitted, filter, retry) {
         if (submitted.isBlank()) return@LaunchedEffect
+        generation++; nextToken = null; loadingMore = false; moreError = null
         result = UiState.Loading
-        result = try { UiState.Success(MusicRepository.search(submitted, SearchFilter.entries.firstOrNull { it.label == filter } ?: SearchFilter.ALL)) }
+        result = try {
+            val page = MusicRepository.searchPage(submitted, SearchFilter.entries.firstOrNull { it.label == filter } ?: SearchFilter.ALL)
+            nextToken = page.second
+            UiState.Success(page.first)
+        }
         catch (e: CancellationException) { throw e }
         catch (e: Exception) { UiState.Error(e.message ?: "Search couldn't finish. Try again.") }
     }
@@ -83,6 +94,23 @@ fun EchoSearchScreen(contentPadding: PaddingValues, currentVideoId: String?, isP
                             isPlaying = isPlaying, onPlayNext = { onPlayNext(entry.song) }, onAddToQueue = { onAddToQueue(entry.song) })
                         is SearchResult.Browse -> EchoMenu(entry.item.title, AppIcons.Album, entry.item.subtitle) { onBrowse(entry.item) }
                     } }
+                }
+            }
+            if (nextToken != null) item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (moreError != null) Text(moreError!!, fontSize = 12.sp, color = Color(0xFFFFB4A8))
+                    EchoPill(if (loadingMore) "Loading…" else "Load more", enabled = !loadingMore) {
+                        val token = nextToken
+                        if (token != null) scope.launch {
+                            val run = generation; loadingMore = true; moreError = null
+                            try {
+                                val page = MusicRepository.searchMore(token, SearchFilter.entries.firstOrNull { it.label == filter } ?: SearchFilter.ALL)
+                                if (run == generation) { result = UiState.Success((result as? UiState.Success<List<SearchResult>>)?.data.orEmpty() + page.first); nextToken = page.second }
+                            } catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { if (run == generation) moreError = e.message ?: "Could not load more songs" }
+                            finally { if (run == generation) loadingMore = false }
+                        }
+                    }
                 }
             }
         }

@@ -139,5 +139,6 @@ for f in (HERE/'overlays').rglob('*'):
 p=ROOT/'settings.gradle.kts';s=p.read_text().replace('include(":desktop")','').replace('include(":wear")','').replace('include(":tv")','');p.write_text(s)
 p=ROOT/'build.gradle.kts';s=p.read_text();s='\n'.join(l for l in s.splitlines() if 'id("org.jetbrains.compose")' not in l)+'\n';p.write_text(s)
 subprocess.run([sys.executable, str(HERE/'scripts/design.py'), str(ROOT)], check=True)
+subprocess.run([sys.executable, str(HERE/'scripts/web_design.py'), str(ROOT)], check=True)
 subprocess.run([sys.executable, str(HERE/'scripts/branding.py'), str(ROOT)], check=True)
 print('ECHO source prepared at', ROOT)
