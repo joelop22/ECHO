@@ -30,7 +30,7 @@ export function EchoAction({to,title,icon:Icon,detail}:{to:string;title:string;i
   return <Link ref={ref} to={to} className="echo-action echo-glass"><Icon size={22}/><span>{title}{detail&&<small>{detail}</small>}</span><ChevronRight size={17}/></Link>;
 }
 export function EchoArtwork({src,alt='',className=''}:{src:string|null|undefined;alt?:string;className?:string}){
-  return src?<img className={`echo-art ${className}`} src={src} alt={alt} loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden';}}/>:<div className={`echo-art echo-art-empty ${className}`} role="img" aria-label={alt||'No cover artwork'}><Music2 size={30}/></div>;
+  return src?<img className={`echo-art ${className}`} src={src} alt={alt} loading="lazy" onLoad={e=>{e.currentTarget.style.visibility='visible';}} onError={e=>{e.currentTarget.style.visibility='hidden';}}/>:<div className={`echo-art echo-art-empty ${className}`} role="img" aria-label={alt||'No cover artwork'}><Music2 size={30}/></div>;
 }
 export function EchoProfileLink(){const name=useEchoName();return <Link to="/profile" className="echo-profile-button echo-glass" aria-label="Open profile">{name==='Your ECHO'?<UserRound size={20}/>:name.slice(0,1).toUpperCase()}</Link>;}
 

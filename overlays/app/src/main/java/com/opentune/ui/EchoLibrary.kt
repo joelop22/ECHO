@@ -15,6 +15,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.opentune.data.library.LibraryStore
+import com.opentune.data.account.AccountStore
+import com.opentune.data.library.LibraryCache
+import com.opentune.data.library.PlaylistLinks
+import com.opentune.data.MusicRepository
+import com.opentune.data.releases.NewReleases
 import com.opentune.ui.browse.SongActions
 import com.opentune.ui.components.SongListItem
 import com.opentune.ui.library.LibraryNav
@@ -26,13 +31,21 @@ fun EchoLibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: 
     val playlists by LibraryStore.playlists.collectAsState()
     val saved by LibraryStore.savedLists.collectAsState()
     val liked by LibraryStore.liked.collectAsState()
+    val signedIn by AccountStore.signedIn.collectAsState()
+    val cached by LibraryCache.playlists.collectAsState()
+    val artists by NewReleases.followed.collectAsState()
+    LaunchedEffect(signedIn) { if (signedIn) runCatching { MusicRepository.libraryPlaylists() } }
+    val remote = remember(cached, playlists, saved, signedIn) {
+        if (signedIn) PlaylistLinks.unlinked(cached, playlists).filter { it.browseId != null && it.browseId !in setOf("LM", "VLLM") && saved.none { s -> s.browseId == it.browseId } }
+        else emptyList()
+    }
     var tab by rememberSaveable { mutableStateOf("Playlists") }
     var add by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     LazyColumn(Modifier.fillMaxSize().background(Color.Black), contentPadding = echoPadding(contentPadding), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { EchoHeading("Your library", action = { EchoIconButton(AppIcons.Add, "Add playlist", { add = true }, glass = true) }) }
-        item { EchoChips(listOf("Playlists", "Albums", "Songs"), tab) { tab = it } }
+        item { EchoChips(listOf("Playlists", "Albums", "Artists", "Songs"), tab) { tab = it } }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             EchoPill("Liked songs", AppIcons.FavoriteBorder, modifier = Modifier.weight(1f), onClick = nav.liked)
             EchoPill("Downloads", AppIcons.Download, modifier = Modifier.weight(1f), onClick = nav.downloads)
@@ -44,6 +57,13 @@ fun EchoLibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: 
                     isCurrent = song.videoId == actions.currentVideoId, isPlaying = actions.isPlaying,
                     onPlayNext = { actions.playNext(song) }, onAddToQueue = { actions.addToQueue(song) }) }
                 if (all.isEmpty()) item { Text("Your saved songs will appear here.", color = Color.White.copy(alpha = .6f), fontSize = 14.sp) }
+            }
+            "Artists" -> {
+                items(artists.chunked(2)) { pair -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    pair.forEach { artist -> EchoCard(artist.name, "Artist", artist.thumbnailUrl, Modifier.weight(1f)) { nav.browse(artist.browseId) } }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                } }
+                if (artists.isEmpty()) item { Text("Follow an artist from their page to keep them here.", color = Color.White.copy(alpha = .6f), fontSize = 14.sp) }
             }
             "Albums" -> {
                 val albums = saved.filter { it.browseId.startsWith("MPRE") || it.browseId.startsWith("OLAK") }
@@ -63,7 +83,11 @@ fun EchoLibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: 
                     pair.forEach { list -> EchoCard(list.title, list.subtitle, list.thumbnailUrl, Modifier.weight(1f)) { nav.browse(list.browseId) } }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 } }
-                if (playlists.isEmpty() && lists.isEmpty()) item { Column(Modifier.padding(vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(remote.chunked(2)) { pair -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    pair.forEach { list -> EchoCard(list.title, list.subtitle, list.thumbnailUrl, Modifier.weight(1f)) { list.browseId?.let(nav.browse) } }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                } }
+                if (playlists.isEmpty() && lists.isEmpty() && remote.isEmpty()) item { Column(Modifier.padding(vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Your music, close by.", fontSize = 22.sp, fontWeight = FontWeight.Medium)
                     Text("Create a playlist or bring your favourites over.", fontSize = 14.sp, color = Color.White.copy(alpha = .6f))
                     EchoPill("Import from Spotify", AppIcons.CloudUpload, primary = true, onClick = nav.importPlaylist)
