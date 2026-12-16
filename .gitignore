@@ -1,0 +1,7 @@
+/source/
+/dist/
+__pycache__/
+*.apk
+*.zip
+*.keystore
+*.jks

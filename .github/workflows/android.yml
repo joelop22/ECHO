@@ -1,0 +1,61 @@
+name: Build ECHO Android
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'upstream.json', 'overlays/app/**', 'overlays/core/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: echo-android-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: justshivv/Opentune
+          ref: af9ea0b06671903f01df0b51da3c4b432fc756fd
+          path: source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-37.0 build-tools;35.0.0 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Apply ECHO source changes
+        run: python3 scripts/prepare.py source
+      - name: Build installable APK
+        working-directory: source
+        run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug -PuniversalOnly=true
+      - name: Test imports, listening rooms and device control
+        working-directory: source
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest
+          --tests '*ExportedPlaylistsTest' --tests '*PlaylistImportMatchTest'
+          --tests '*RoomSessionTest' --tests '*ConnectSessionTest'
+      - name: Name APK and record checksums
+        run: |
+          mkdir -p dist
+          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.1.0-android.apk
+          sha256sum dist/*.apk > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ECHO-Android
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Android-build-reports
+          path: |
+            source/app/build/reports/
+            source/core/build/reports/
+          if-no-files-found: ignore
