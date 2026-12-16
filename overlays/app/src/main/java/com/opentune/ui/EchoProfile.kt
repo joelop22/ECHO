@@ -57,7 +57,7 @@ fun EchoProfileScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetti
                 }
             }
         }
-        item { Text("ECHO 0.1.0 · Personal edition", Modifier.padding(24.dp),
+        item { Text("ECHO 0.1.1 · Personal edition", Modifier.padding(24.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

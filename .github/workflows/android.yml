@@ -37,16 +37,21 @@ jobs:
       - name: Build installable APK
         working-directory: source
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug -PuniversalOnly=true
+      - name: Verify Android signature and application identity
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs source/app/build/outputs/apk/debug/*.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/app/build/outputs/apk/debug/*.apk | sed -n '1,5p'
       - name: Test imports, listening rooms and device control
         working-directory: source
         run: >-
           ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest
+          --tests '*EchoUpdatesTest' --tests '*UpdateLockTest' --tests '*UpdateCheckTest'
           --tests '*ExportedPlaylistsTest' --tests '*PlaylistImportMatchTest'
           --tests '*RoomSessionTest' --tests '*ConnectSessionTest'
       - name: Name APK and record checksums
         run: |
           mkdir -p dist
-          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.1.0-android.apk
+          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.1.1-android.apk
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

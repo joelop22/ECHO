@@ -39,3 +39,7 @@ Rooms and paired-device control use upstream protocols; testing on physical devi
 ## Licence
 
 GPL-3.0-only. Original copyrights, licence and third-party notices are retained in the materialized source. This repository includes the GPL licence. ECHO is an independent personal fork and is not an official Spotify, YouTube or NepTune release.
+
+## 0.1.1 fix
+
+Removes the inherited mandatory-update screen and clears remembered upstream update offers and APKs. ECHO updates are installed manually using this repository's builds. Uses the approved three-bar E mark in launcher, splash, notification and Windows assets. Version code 2 and the existing cached signing key allow an update over 0.1.0 without clearing the music library.
