@@ -30,6 +30,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Apply ECHO source changes
         run: python3 scripts/prepare.py source
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: echo-personal-debug-signing-v1
       - name: Build installable APK
         working-directory: source
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug -PuniversalOnly=true

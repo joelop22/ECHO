@@ -1,0 +1,62 @@
+name: Build ECHO Windows
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'upstream.json', 'overlays/web/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: echo-windows-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: justshivv/Opentune
+          ref: af9ea0b06671903f01df0b51da3c4b432fc756fd
+          path: source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - name: Apply ECHO source changes
+        run: python scripts/prepare.py source
+      - name: Install dependencies
+        working-directory: source/web
+        run: pnpm install --no-frozen-lockfile
+      - name: Prepare test fixtures
+        working-directory: source/web
+        run: node scripts/prepare-fixtures.mjs
+      - name: Type-check the app and desktop bridge
+        working-directory: source/web
+        run: |
+          pnpm --filter @opentune/app typecheck
+          pnpm --filter @opentune/desktop typecheck
+      - name: Test imports, matching, rooms and paired-device control
+        working-directory: source/web/app
+        run: pnpm exec vitest run src/echo/import.test.ts src/data/match/trackMatcher.test.ts src/together/together.test.ts src/connect/connect.test.ts src/connect/webPlayer.test.ts
+      - name: Test desktop transport and storage
+        working-directory: source/web
+        run: pnpm --filter @opentune/desktop test
+      - name: Build portable Windows app
+        working-directory: source/web
+        run: pnpm --filter @opentune/desktop dist --win zip --x64
+      - name: Package downloads
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item source/web/desktop/release/ECHO-*-win-x64.zip dist/
+          Get-ChildItem dist/*.zip | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-Windows
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
