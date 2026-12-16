@@ -17,8 +17,8 @@ def change(path, old, new, count=-1):
         raise SystemExit(f'Patch no longer applies: {path}: {old[:70]}')
     p.write_text(s.replace(old,new,count),encoding='utf-8')
 change('app/build.gradle.kts','applicationId = "com.opentune"','applicationId = "com.joel.echo"')
-change('app/build.gradle.kts','versionCode = 48','versionCode = 2')
-change('app/build.gradle.kts','versionName = "1.2.0"','versionName = "0.1.1"')
+change('app/build.gradle.kts','versionCode = 48','versionCode = 3')
+change('app/build.gradle.kts','versionName = "1.2.0"','versionName = "0.2.0"')
 change('app/src/main/res/values/strings.xml','>NepTune<','>ECHO<')
 change('app/build.gradle.kts','    signingConfigs {','''    signingConfigs {
         getByName("debug") {
@@ -107,7 +107,7 @@ change('web/app/index.html','NepTune','ECHO')
 change('core/src/test/java/com/opentune/data/UpdateCheckTest.kt','NepTune','ECHO')
 p=ROOT/'web/package.json';d=json.loads(p.read_text());d['packageManager']='pnpm@11.25.0';p.write_text(json.dumps(d,indent=2)+'\n')
 p=ROOT/'web/app/package.json';d=json.loads(p.read_text());d['dependencies']['fflate']='0.8.2';p.write_text(json.dumps(d,indent=2)+'\n')
-p=ROOT/'web/desktop/package.json';d=json.loads(p.read_text());d['productName']='ECHO';d['version']='0.1.1';d['author']='ECHO contributors';d['build']['appId']='com.joel.echo.desktop';d['build']['productName']='ECHO';d['build']['copyright']='ECHO and upstream contributors, GPL-3.0';d['build']['artifactName']='ECHO-${version}-${os}-${arch}.${ext}';d['build']['nsis']['shortcutName']='ECHO';d['build']['win']['signExecutable']=False;p.write_text(json.dumps(d,indent=2)+'\n')
+p=ROOT/'web/desktop/package.json';d=json.loads(p.read_text());d['productName']='ECHO';d['version']='0.2.0';d['author']='ECHO contributors';d['build']['appId']='com.joel.echo.desktop';d['build']['productName']='ECHO';d['build']['copyright']='ECHO and upstream contributors, GPL-3.0';d['build']['artifactName']='ECHO-${version}-${os}-${arch}.${ext}';d['build']['nsis']['shortcutName']='ECHO';d['build']['win']['signExecutable']=False;p.write_text(json.dumps(d,indent=2)+'\n')
 change('web/app/src/state/appearance.ts',"mode: 'system', accent: '#e53935', pureBlack: true, artworkColors: true,","mode: 'dark', accent: '#00897b', pureBlack: true, artworkColors: false,")
 change('web/app/src/state/appearance.ts',"artworkColors: typeof v.artworkColors === 'boolean' ? v.artworkColors : true,","artworkColors: typeof v.artworkColors === 'boolean' ? v.artworkColors : DEFAULT_APPEARANCE.artworkColors,")
 change('web/app/src/shell/Appearance.tsx',"root.dataset.appearance = settings.mode === 'system' ? (systemDark ? 'dark' : 'light') : settings.mode;","root.dataset.appearance = 'dark';")
@@ -138,5 +138,6 @@ for f in (HERE/'overlays').rglob('*'):
 # Only build the Android app, its core and shared code; Windows is the Electron app.
 p=ROOT/'settings.gradle.kts';s=p.read_text().replace('include(":desktop")','').replace('include(":wear")','').replace('include(":tv")','');p.write_text(s)
 p=ROOT/'build.gradle.kts';s=p.read_text();s='\n'.join(l for l in s.splitlines() if 'id("org.jetbrains.compose")' not in l)+'\n';p.write_text(s)
+subprocess.run([sys.executable, str(HERE/'scripts/design.py'), str(ROOT)], check=True)
 subprocess.run([sys.executable, str(HERE/'scripts/branding.py'), str(ROOT)], check=True)
 print('ECHO source prepared at', ROOT)

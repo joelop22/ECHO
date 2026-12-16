@@ -60,7 +60,7 @@ jobs:
       - name: Name APK and record checksums
         run: |
           mkdir -p dist
-          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.1.1-android.apk
+          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.2.0-android.apk
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
