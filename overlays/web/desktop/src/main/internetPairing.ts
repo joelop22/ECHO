@@ -1,7 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { schnorr } from '@noble/curves/secp256k1.js';
-import { fromBase64Url, shareKey, shareLink, shareOpen, sharePacketOf, shareSeal, shareTag, toBase64Url, SHARE_KIND, SHARE_TTL_MS } from '@opentune/shared/share';
+import { fromBase64Url, shareKey, shareOpen, sharePacketOf, shareSeal, shareTag, toBase64Url, SHARE_KIND, SHARE_TTL_MS } from '@opentune/shared/share';
 import { isSession } from './pairing.ts';
+
+/** No device wall clock is embedded in v2; the receiver owns the deadline. */
+export function internetOfferLink(publicKey: string, lifetimeMs: number): string {
+  const ttl = Math.max(1_000, Math.min(SHARE_TTL_MS, lifetimeMs));
+  return `opentune://pair/web#${toBase64Url(new TextEncoder().encode(`w2|${ttl}|${publicKey}|youtube`))}`;
+}
 
 export const AUTH_RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.nostr.net', 'wss://relay.primal.net', 'wss://nostr.mom'];
 export interface RelaySocket {
@@ -36,17 +42,20 @@ export class InternetPairingReceiver {
   private waiting = false;
   private accepted = false;
   private answerEveryMs = 1_000;
-  private constructor(mine: CryptoKeyPair, bytes: Uint8Array, tag: string, expires: number, factory: RelayFactory, urls: readonly string[]) {
+  private readonly deadline: number;
+  private constructor(mine: CryptoKeyPair, bytes: Uint8Array, tag: string, expires: number, lifetimeMs: number, factory: RelayFactory, urls: readonly string[]) {
     this.mine = mine; this.publicBytes = bytes; this.tag = tag; this.factory = factory; this.urls = urls;
-    this.offer = { link: shareLink(toBase64Url(bytes), expires, ['youtube']), expires };
+    this.deadline = performance.now() + lifetimeMs;
+    this.offer = { link: internetOfferLink(toBase64Url(bytes), lifetimeMs), expires };
   }
   static async start(factory: RelayFactory = socket, urls: readonly string[] = AUTH_RELAYS, lifetimeMs = SHARE_TTL_MS, answerEveryMs = 1_000): Promise<InternetPairingReceiver> {
     const mine = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
     const bytes = new Uint8Array(await crypto.subtle.exportKey('raw', mine.publicKey));
-    const receiver = new InternetPairingReceiver(mine, bytes, await shareTag(toBase64Url(bytes)), Date.now() + lifetimeMs, factory, urls);
+    const receiver = new InternetPairingReceiver(mine, bytes, await shareTag(toBase64Url(bytes)), Date.now() + lifetimeMs, lifetimeMs, factory, urls);
     receiver.answerEveryMs = answerEveryMs;
     return receiver;
   }
+  valid(): boolean { return !this.stopped && performance.now() < this.deadline; }
   private later(ms: number, action: () => void): void {
     const timer = setTimeout(() => { this.timers.delete(timer); action(); }, Math.max(0, ms));
     this.timers.add(timer);
@@ -76,7 +85,7 @@ export class InternetPairingReceiver {
       };
       const publish = (frame: string) => { for (const ws of this.sockets) if (ws.readyState === 1) ws.send(frame); };
       const handle = async (data: unknown) => {
-        if (this.stopped || this.used || typeof data !== 'string' || data.length > 48_000 || Date.now() >= this.offer.expires) return;
+        if (this.stopped || this.used || typeof data !== 'string' || data.length > 48_000 || !this.valid()) return;
         let parsed: unknown; try { parsed = JSON.parse(data); } catch { return; }
         if (!Array.isArray(parsed) || parsed[0] !== 'EVENT') return;
         const event = parsed[2] as { kind?: number; content?: string; tags?: unknown[] } | undefined;
@@ -91,7 +100,7 @@ export class InternetPairingReceiver {
           try { cookie = (JSON.parse(new TextDecoder().decode(plain)) as { youtube?: { cookie?: unknown } }).youtube?.cookie; }
           finally { plain.fill(0); }
         } catch { return; } // not authenticated for this code: keep waiting
-        if (Date.now() >= this.offer.expires || this.stopped) return;
+        if (!this.valid() || this.stopped) return;
         if (typeof cookie !== 'string' || !isSession(cookie)) return fail('bad-session');
         this.used = true;
         try { if (!await adopt(cookie)) { this.used = false; return fail('bad-session'); } }
@@ -108,16 +117,16 @@ export class InternetPairingReceiver {
         answerAgain(5); resolve();
       };
       const connect = (url: string, delay = 1_000) => {
-        if (this.stopped || (!this.accepted && Date.now() >= this.offer.expires)) return;
+        if (this.stopped || (!this.accepted && !this.valid())) return;
         let ws: RelaySocket;
         try { ws = this.factory(url); } catch { this.later(delay, () => connect(url, Math.min(delay * 2, 10_000))); return; }
         this.sockets.add(ws);
-        ws.onopen = () => { if (this.stopped) return ws.close(); if (answerFrame) { ws.send(answerFrame); return; } ws.send(JSON.stringify(['REQ', 'echo-sign-in', { kinds: [SHARE_KIND], '#t': [this.tag], since: Math.floor(Date.now() / 1000) - 10 }])); };
+        ws.onopen = () => { if (this.stopped) return ws.close(); if (answerFrame) { ws.send(answerFrame); return; } ws.send(JSON.stringify(['REQ', 'echo-sign-in', { kinds: [SHARE_KIND], '#t': [this.tag] }])); };
         ws.onmessage = event => { queue = queue.then(() => handle(event.data)).catch(() => { fail('internal'); }); };
         ws.onerror = () => { ws.close(); };
         ws.onclose = () => { this.sockets.delete(ws); if (!this.stopped) this.later(delay, () => connect(url, Math.min(delay * 2, 10_000))); };
       };
-      this.later(this.offer.expires - Date.now(), () => fail('expired'));
+      this.later(this.deadline - performance.now(), () => fail('expired'));
       for (const url of this.urls) connect(url);
     });
   }

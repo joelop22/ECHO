@@ -20,7 +20,7 @@ s=s[:a]+'''  private async startPhoneSignIn(): Promise<PhoneSignInState> {
     if (epoch !== this.pairingEpoch) { receiver.close(); return this.phone; }
     this.pairing = receiver;
     const showing = this.setPhone({ step: 'code', link: receiver.offer.link, host: 'Encrypted internet connection', expiresInMs: 120_000 });
-    receiver.receive(cookie => this.deps.youtube.adopt(cookie, () => this.pairing === receiver && Date.now() < receiver.offer.expires)).then(
+    receiver.receive(cookie => this.deps.youtube.adopt(cookie, () => this.pairing === receiver && receiver.valid())).then(
       async () => {
         if (this.pairing !== receiver) return;
         this.pairing = null;
@@ -104,3 +104,7 @@ change(p, '        val code = ConnectGroup.parse(text)', '''        if (com.open
         val code = ConnectGroup.parse(text)''')
 change(p,'        item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device", AppIcons.QrCodeScanner)', '        item { EchoMenu("Sign in a computer", AppIcons.QrCodeScanner, "Scan the sign-in QR shown by ECHO on your PC") { scanning = true } }\n        item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device", AppIcons.QrCodeScanner)')
 print('Encrypted internet sign-in, account consent and QR routing applied')
+
+# Ephemeral sign-in events use a unique one-time tag. A wall-clock 'since'
+# filter can hide a valid phone packet when either device clock is ahead.
+change('core/src/main/java/com/opentune/data/account/WebShare.kt', '            put("since", System.currentTimeMillis() / 1000 - 10)\n', '')

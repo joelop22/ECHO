@@ -1,8 +1,9 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { fromBase64Url, toBase64Url, shareKey, shareSeal, shareOpen, shareTag, SHARE_KIND } from '@opentune/shared/share';
-import { InternetPairingReceiver, type RelaySocket } from './internetPairing.ts';
+import { InternetPairingReceiver, internetOfferLink, type RelaySocket } from './internetPairing.ts';
 
 class Relay implements RelaySocket {
   readyState = 0;
@@ -25,7 +26,7 @@ async function rig(ttl = 2_000) {
 }
 async function phone(link: string, value = cookie, purpose = 'extras') {
   const payload = new TextDecoder().decode(fromBase64Url(link.split('#')[1]!)).split('|');
-  assert.equal(payload[0], 'w1'); assert.equal(payload[3], 'youtube');
+  assert.equal(payload[0], 'w2'); assert.ok(Number(payload[1]) <= 120_000); assert.equal(payload[3], 'youtube');
   const pc = fromBase64Url(payload[2]!);
   const mine = await crypto.subtle.generateKey({name: 'ECDH', namedCurve: 'P-256'}, false, ['deriveBits']);
   const pub = new Uint8Array(await crypto.subtle.exportKey('raw', mine.publicKey));
@@ -92,4 +93,30 @@ test('a rejected YouTube account is not acknowledged as signed in', async () => 
   relays.forEach(r => r.open()); relays[0]!.deliver((await phone(receiver.offer.link)).event);
   await checked;
   assert.ok(relays.every(r => r.sent.every(f => f[0] !== 'EVENT')));
+});
+
+
+test('the exact desktop QR fixture is shared with the Android parser and route tests', () => {
+  const fixture = readFileSync(new URL('../../../../core/src/test/resources/echo/desktop-qr.txt', import.meta.url), 'utf8').trim();
+  const pub = 'BGv4XV_oRZixDKYZnsCczX013NcZX90dx3N6DGcAbvJRuVLyXuwd7tH8oZGDiZBGY1fTFK37fpdguNmvyPOala0';
+  assert.equal(internetOfferLink(pub, 120_000), fixture);
+});
+
+test('changing the PC wall clock cannot extend the receiver deadline or hide phone replies', async () => {
+  const {receiver, relays} = await rig(40);
+  const original = Date.now;
+  const done = receiver.receive(() => true);
+  const checked = assert.rejects(done, {reason: 'expired'});
+  try {
+    Date.now = () => original() + 86_400_000;
+    relays.forEach(r => r.open());
+    for (const r of relays) {
+      const filter = r.sent[0]![2] as Record<string, unknown>;
+      assert.equal(filter.since, undefined);
+    }
+    assert.equal(receiver.valid(), true);
+    Date.now = () => original() - 86_400_000;
+    await checked;
+    assert.equal(receiver.valid(), false);
+  } finally { Date.now = original; receiver.close(); }
 });

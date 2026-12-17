@@ -38,7 +38,7 @@ function Dialog() {
     <p>Use your signed-in ECHO phone to connect this PC. Wi-Fi, Ethernet or mobile data—different networks work.</p>
     <div className="echo-auth-qr" aria-live="polite">{qr?<div role="img" aria-label="Encrypted ECHO sign-in QR code" dangerouslySetInnerHTML={{__html:qr}}/>:state?.step==='done'?<Check size={60}/>:<Smartphone size={48}/>}</div>
     <div className="echo-auth-status" role="status">{!bridge?'The desktop connection is not ready. Close this window and try again.':state?.step==='done'?'Signed in. Your YouTube Music account is connected.':state?.step==='failed'?failures[state.reason]:state?.step==='code'?`Code expires in ${seconds}s`:'Preparing a secure code…'}</div>
-    <ol className="echo-auth-steps"><li>On Android, update to ECHO 0.4.0 and sign in to YouTube Music.</li><li>Open Profile → Your devices → Sign in a computer.</li><li>Scan this code, check the account, and approve on your phone.</li></ol>
+    <ol className="echo-auth-steps"><li>Update both apps to ECHO 0.4.1. Sign in to YouTube Music on Android.</li><li>Open Profile → Your devices → Sign in a computer.</li><li>Scan this code, check the account, and approve on your phone.</li></ol>
     <p className="echo-auth-privacy"><ShieldCheck size={18}/>Your account session is encrypted for this computer. Relay servers cannot read it. Only approve a code you opened yourself.</p>
     <div className="echo-auth-actions">{state?.step!=='done'&&<button className="echo-button secondary" onClick={()=>setAttempt(n=>n+1)}><RefreshCw size={16}/>New code</button>}<button className="echo-button" onClick={close}>{state?.step==='done'?'Done':'Cancel'}</button></div>
   </EchoDialog>;

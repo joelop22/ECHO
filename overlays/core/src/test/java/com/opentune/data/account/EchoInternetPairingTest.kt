@@ -12,12 +12,45 @@ import com.opentune.data.together.Schnorr
 import kotlinx.serialization.json.*
 
 class EchoInternetPairingTest {
+    private fun desktopPayload(): String = javaClass.getResource("/echo/desktop-qr.txt")!!.readText().trim().substringAfter('#')
+
+    @Test fun desktopQrIgnoresDeviceWallClocksAndStillExpiresAfterTwoMinutes() {
+        for (wall in listOf(0L, 1_800_000_000_000L, 1_800_086_400_000L)) {
+            var elapsed = 7_000L
+            val offer = WebShareOffer.parse(desktopPayload(), now = wall, elapsed = { elapsed })
+            assertEquals(setOf("youtube"), offer.take)
+            assertTrue(offer.valid())
+            elapsed += 119_999
+            assertTrue(offer.valid())
+            elapsed++
+            assertFalse(offer.valid())
+        }
+    }
+
+    @Test fun legacyPcClockSixSecondsAheadDoesNotRejectAFreshCode() {
+        val now = 1_800_000_000_000L
+        val fields = String(PairingCrypto.decode(desktopPayload())).split('|')
+        val old = PairingCrypto.encode("w1|${now + 126_000}|${fields[2]}|youtube".toByteArray())
+        var elapsed = 0L
+        val offer = WebShareOffer.parse(old, now, elapsed = { elapsed })
+        assertTrue(offer.valid())
+        elapsed = 120_000
+        assertFalse(offer.valid())
+    }
+
+    @Test fun unboundedDurationsUnknownVersionsAndDamagedKeysAreRejected() {
+        val text = String(PairingCrypto.decode(desktopPayload()))
+        for (bad in listOf(text.replace("120000", "120001"), text.replace("w2|", "w9|"), "w2|120000|broken|youtube")) {
+            assertTrue(runCatching { WebShareOffer.parse(PairingCrypto.encode(bad.toByteArray())) }.isFailure)
+        }
+    }
+
     private val cookie = "SAPISID=echo-test; HSID=another-test"
 
     @Test fun phoneAndComputerCompleteYouTubeHandoffOverRelays() = runBlocking {
         val pc = ShareCrypto.keyPair()
         val pcPublic = ShareCrypto.raw(pc.public as ECPublicKey)
-        val payload = PairingCrypto.encode("w1|${System.currentTimeMillis() + 120_000}|${PairingCrypto.encode(pcPublic)}|youtube".toByteArray())
+        val payload = PairingCrypto.encode("w2|120000|${PairingCrypto.encode(pcPublic)}|youtube".toByteArray())
         val offer = WebShareOffer.parse(payload)
         val events = MutableSharedFlow<NostrEvent>(extraBufferCapacity = 16)
         var received: String? = null
@@ -37,7 +70,7 @@ class EchoInternetPairingTest {
             }
             override fun close() { closed = true }
         }
-        assertEquals(setOf("youtube"), WebShare.send(offer, PairingExtras(youtube = cookie)) { relays })
+        assertEquals(setOf("youtube"), WebShare.send(offer, PairingExtras(youtube = cookie)) { filter -> assertFalse(filter.containsKey("since")); relays })
         assertEquals(cookie, received)
         assertTrue(closed)
     }

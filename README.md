@@ -64,3 +64,9 @@ For YouTube Music on Windows, install the matching 0.4.0 Android app and sign in
 The two-minute QR contains a one-time public key. The approved phone session is sealed with P-256 ECDH, HKDF-SHA256 and AES-GCM, then carried by public relays; only the PC's private key can open it. The private key and decrypted session stay in Electron's main process. YouTube validates the account before the PC reports success. Rejected or cancelled attempts preserve the previous account, and acknowledgements are encrypted and retried. Older Android builds cannot send the new YouTube handoff and must be updated.
 
 Validation includes relay-exchange tests for wrong keys, tampering, expiry, cancellation, replay and acknowledgements; account rollback tests; existing playback/import/room/device regressions; and Chromium layout checks at 1920×1080, 1280×800 and 900×650. Automated sign-in tests use fixture sessions. A real Google account and two physical devices remain necessary to confirm account-specific access and network relay reachability.
+
+## 0.4.1 · QR sign-in timing fix
+
+New PC sign-in QR codes carry a bounded two-minute duration instead of a PC timestamp. Android validates the code using its own elapsed clock, and the PC independently expires its one-time key using its elapsed clock. Adjusting a device's date or time cannot extend the receiver deadline. Account-transfer relay subscriptions use the unique sign-in tag without a wall-clock `since` filter that could hide the other device's reply.
+
+Android retains older QR support with limited clock-drift tolerance. Invalid, unsupported, and expired codes now produce distinct explanations. Install 0.4.1 on both devices and generate a new code. The same Node-generated QR fixture is tested by the desktop encoder, Kotlin parser and Android deep-link route, alongside expiry, consent, cancellation, account validation and encrypted exchange tests.
