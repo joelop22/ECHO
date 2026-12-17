@@ -1,34 +1,43 @@
-import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, Play, RefreshCw } from 'lucide-react';
-import { EchoArtwork, EchoHeader, useEchoName } from '@/echo/design';
-import { useHome, useLibrary, useYouTubeReady } from '@/data/music/queries';
+import { ChevronRight, Headphones, ListMusic, Play, RefreshCw, UserRound } from 'lucide-react';
+import { EchoArtwork, EchoHeader, EchoGlass, useEchoName } from '@/echo/design';
+import { useHome, useLibrary, useYouTubeReady, useSignedIn } from '@/data/music/queries';
 import { LoadError, NeedsExtension } from '@/components/music/States';
 import { hrefFor } from '@/components/music/links';
 import { playTrack } from '@/components/music/play';
-import { TrackList } from '@/components/music/TrackList';
 import type { MusicItem } from '@/data/music/types';
 import { HomeSkeleton } from '@/skeletons/PageSkeletons';
 import { usePlayer } from '@/state/player';
-
-function Card({item}:{item:MusicItem}){
-  const href=hrefFor(item),body=<><EchoArtwork src={item.thumbnail}/><span>{item.title}<small>{item.subtitle||item.artists.map(a=>a.name).join(', ')}</small></span></>;
-  return href?<Link to={href} className="echo-music-card">{body}</Link>:<button className="echo-music-card" onClick={()=>playTrack(item)}>{body}</button>;
+import { useShownNowPlaying } from '@/connect/shown';
+import { EchoSeek } from '@/shell/EchoPlayerBar';
+import { useUi } from '@/state/ui';
+import { isDesktop } from '@/desktop/desktop';
+import { openPhoneSignIn } from '@/desktop/PhoneSignIn';
+function Tile({item}:{item:MusicItem}) {
+  const href = hrefFor(item);
+  const copy = <><EchoArtwork src={item.thumbnail}/><div className="echo-tile-copy"><strong>{item.title}</strong><small>{item.subtitle || item.artists.map(a=>a.name).join(', ')}</small></div></>;
+  return href ? <Link to={href} className="echo-tile">{copy}</Link> : <button className="echo-tile" onClick={()=>playTrack(item)}>{copy}</button>;
 }
-export default function EchoHomePage(){
-  const home=useHome(),history=useLibrary('recent'),{missing}=useYouTubeReady(),name=useEchoName();
-  const now=usePlayer(s=>s.nowPlaying),queue=usePlayer(s=>s.queue),index=usePlayer(s=>s.index);
-  const more=useRef<HTMLDivElement>(null);
-  useEffect(()=>{const node=more.current;if(!node||!home.hasNextPage||home.isFetchNextPageError)return;const obs=new IntersectionObserver(([entry])=>{if(entry?.isIntersecting&&!home.isFetchingNextPage)void home.fetchNextPage();},{root:document.getElementById('scrollable-page'),rootMargin:'400px'});obs.observe(node);return()=>obs.disconnect();},[home.hasNextPage,home.isFetchNextPageError,home.isFetchingNextPage,home.fetchNextPage]);
-  const shelves=home.data?.pages.flatMap(p=>p.data)??[],items=shelves.flatMap(s=>s.items),hero=items.find(i=>i.kind==='playlist')??items[0];
-  const recent=history.data?.pages.flatMap(p=>p.data.tracks).filter((t,i,all)=>all.findIndex(x=>x.videoId===t.videoId)===i).slice(0,8)??[];
-  const hour=new Date().getHours(),greeting=hour<5?'Late night':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
-  return <section className="echo-page echo-home"><span className="echo-wordmark">E C H O</span><EchoHeader title={`${greeting},\n${name==='Your ECHO'?'your space':name.split(' ')[0]}.`}><button className="echo-icon" aria-label="Refresh recommendations" disabled={home.isFetching} onClick={()=>void home.refetch()}><RefreshCw size={19}/></button></EchoHeader>
-    <div className="echo-home-columns"><div>{hero&&<><div className="echo-hero"><EchoArtwork src={hero.thumbnail}/><div><h2>{hero.title}</h2><p>{hero.subtitle||'A soundtrack for your space'}</p>{hrefFor(hero)?<Link className="echo-round echo-glass" to={hrefFor(hero)!} aria-label={`Open ${hero.title}`}><Play size={22}/></Link>:<button className="echo-round echo-glass" aria-label={`Play ${hero.title}`} onClick={()=>playTrack(hero)}><Play size={22}/></button>}</div></div><div className="echo-dots"><i/><i/><i/><i/></div></>}
-    {missing?<NeedsExtension/>:home.isError&&!home.data?<LoadError error={home.error} onRetry={()=>void home.refetch()}/>:!home.data?<HomeSkeleton heading={false}/>:null}
-    {!!recent.length&&<><div className="echo-section-line"><h2>Your rotation</h2><Link to="/library/recent" aria-label="Listening history"><ChevronRight size={20}/></Link></div><div className="echo-card-rail">{recent.map(t=><button key={t.videoId} className="echo-music-card" onClick={()=>playTrack(t)}><EchoArtwork src={t.thumbnail}/><span>{t.title}<small>{t.artists.map(a=>a.name).join(', ')}</small></span></button>)}</div><div className="echo-section-line"><h2>Recently played</h2></div><TrackList variant="playlist" tracks={recent.slice(0,4)} source={{type:'home',title:'Recently played'}}/></>}
-    {shelves.map((s,i)=><section key={`${s.title}:${i}`}><div className="echo-section-line"><h2>{s.title}</h2></div><div className="echo-card-rail">{s.items.map((item,n)=><Card key={`${item.kind}:${item.id}:${n}`} item={item}/>)}</div></section>)}
-    <div ref={more}/>{home.isFetchNextPageError&&<button className="echo-button secondary" onClick={()=>void home.fetchNextPage()}>Load more</button>}</div>
-    {now&&<aside className="echo-home-now"><p>Now playing</p><EchoArtwork src={now.artworkUrl}/><h3>{now.title}</h3><small>{now.artist}</small><div className="echo-section-line"><h2>Next up</h2></div>{queue.slice(index+1,index+5).map((entry,i)=><button key={`${entry.track.videoId}:${i}`} className="echo-next-track" onClick={()=>usePlayer.getState().jumpTo(index+1+i)}><EchoArtwork src={entry.track.thumbnail}/><span>{entry.track.title}<small>{entry.track.artists.map(a=>a.name).join(', ')}</small></span></button>)}</aside>}</div>
+export default function EchoHomePage() {
+  const home=useHome(), history=useLibrary('recent'), {missing}=useYouTubeReady(), name=useEchoName(), signedIn=useSignedIn();
+  const now=useShownNowPlaying(), queue=usePlayer(s=>s.queue), index=usePlayer(s=>s.index);
+  const shelves=home.data?.pages.flatMap(p=>p.data)??[], all=shelves.flatMap(s=>s.items), hero=all.find(i=>i.kind==='playlist')??all[0];
+  const recent=history.data?.pages.flatMap(p=>p.data.tracks).filter((t,i,a)=>a.findIndex(x=>x.videoId===t.videoId)===i).slice(0,8)??[];
+  const hour=new Date().getHours(), greeting=hour<5?'Late night':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+  return <section className="echo-page echo-home echo-desktop-home">
+    <EchoHeader title={`${greeting},\n${name==='Your ECHO'?'your space':name.split(' ')[0]}.`}><button className="echo-icon" aria-label="Refresh recommendations" disabled={home.isFetching} onClick={()=>void home.refetch()}><RefreshCw size={18}/></button></EchoHeader>
+    <div className="echo-desktop-home-grid"><div className="echo-home-feed">
+      {hero && <div className="echo-desktop-hero"><EchoArtwork src={hero.thumbnail}/><div className="echo-desktop-hero-copy"><span>YOUR NEXT SOUNDTRACK</span><h2>{hero.title}</h2><p>{hero.subtitle || 'A little space for the music you love.'}</p></div>{hrefFor(hero) ? <Link to={hrefFor(hero)!} className="echo-round echo-glass" aria-label={`Open ${hero.title}`}><Play size={22}/></Link> : <button className="echo-round echo-glass" aria-label={`Play ${hero.title}`} onClick={()=>playTrack(hero)}><Play size={22}/></button>}</div>}
+      {missing ? <NeedsExtension/> : home.isError&&!home.data ? <LoadError error={home.error} onRetry={()=>void home.refetch()}/> : !home.data ? <HomeSkeleton heading={false}/> : null}
+      {!!recent.length && <section className="echo-home-shelf"><div className="echo-section-line"><h2>Your rotation</h2><Link to="/library/recent" aria-label="Listening history"><ChevronRight size={18}/></Link></div><div className="echo-desktop-tiles">{recent.slice(0,4).map(t=><button key={t.videoId} className="echo-tile" onClick={()=>playTrack(t)}><EchoArtwork src={t.thumbnail}/><div className="echo-tile-copy"><strong>{t.title}</strong><small>{t.artists.map(a=>a.name).join(', ')}</small></div></button>)}</div></section>}
+      {shelves.slice(0,4).map((s,i)=><section key={`${s.title}:${i}`} className="echo-home-shelf"><div className="echo-section-line"><h2>{s.title}</h2></div><div className="echo-desktop-tiles">{s.items.slice(0,4).map((item,n)=><Tile key={`${item.kind}:${item.id}:${n}`} item={item}/>)}</div></section>)}
+      {!signedIn && isDesktop && <EchoGlass className="echo-sign-in-card"><div><h2>Make ECHO yours</h2><p>Bring your YouTube Music library here. Your phone and PC can use different networks.</p></div><button className="echo-button" onClick={openPhoneSignIn}><UserRound size={17}/>Sign in with your phone</button></EchoGlass>}
+    </div>
+    <aside className="echo-desktop-now" aria-label="Now playing and next up"><p className="echo-panel-label">Now playing</p>
+      {now ? <><button className="echo-now-art-button" aria-label="Open full player" onClick={()=>useUi.getState().setFullScreen(true)}><EchoArtwork src={now.artworkUrl}/></button><h2>{now.title}</h2><p className="echo-muted">{now.artist}</p><EchoSeek compact/></> : <div className="echo-now-idle"><Headphones size={34}/><h2>Your listening space</h2><p>Choose a song. It will settle in here.</p></div>}
+      <div className="echo-section-line"><h2>Next up</h2><ListMusic size={16}/></div>
+      {queue.slice(index+1,index+5).map((entry,i)=><button key={`${entry.track.videoId}:${i}`} className="echo-next-track" onClick={()=>usePlayer.getState().jumpTo(index+1+i)}><EchoArtwork src={entry.track.thumbnail}/><span>{entry.track.title}<small>{entry.track.artists.map(a=>a.name).join(', ')}</small></span></button>)}
+      {!queue.slice(index+1).length && <p className="echo-muted echo-queue-idle">Your next songs will appear here.</p>}
+    </aside></div>
   </section>;
 }

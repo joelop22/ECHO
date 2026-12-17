@@ -54,3 +54,13 @@ Both platforms use a black page canvas, artwork only inside covers/cards, real l
 Validation: Android CI compiles and signs the APK, verifies its application identity, and runs core import/update/room/device tests. Windows CI type-checks both the React app and Electron bridge, tests import/matching/library/room/device behaviour and desktop transport/storage, then packages the portable ZIP. Browser QA covers local library creation and persistence, settings and navigation. Live account streaming, multiple physical devices and a car head unit still require device testing.
 
 Windows backups and Android backups use their respective native library formats; they are not cross-platform restore files.
+
+## 0.4.0 · Desktop space and internet sign-in
+
+Windows uses a two-column Home with a dedicated Now Playing and next-up panel, four-cover shelves, Windows window controls, and a reserved footer for playback and navigation. The feed scrolls within its own area and never underneath the player. Account & connections is an ECHO page with a guided sign-in dialog.
+
+For YouTube Music on Windows, install the matching 0.4.0 Android app and sign in there first. On the PC, open Profile → Account & connections → Sign in to YouTube Music. On the phone, open Profile → Your devices → Sign in a computer. Scan the PC code, check the displayed account, and approve. The two devices can use different Wi-Fi or mobile networks; both need internet access. An expired code must be refreshed.
+
+The two-minute QR contains a one-time public key. The approved phone session is sealed with P-256 ECDH, HKDF-SHA256 and AES-GCM, then carried by public relays; only the PC's private key can open it. The private key and decrypted session stay in Electron's main process. YouTube validates the account before the PC reports success. Rejected or cancelled attempts preserve the previous account, and acknowledgements are encrypted and retried. Older Android builds cannot send the new YouTube handoff and must be updated.
+
+Validation includes relay-exchange tests for wrong keys, tampering, expiry, cancellation, replay and acknowledgements; account rollback tests; existing playback/import/room/device regressions; and Chromium layout checks at 1920×1080, 1280×800 and 900×650. Automated sign-in tests use fixture sessions. A real Google account and two physical devices remain necessary to confirm account-specific access and network relay reachability.

@@ -46,6 +46,16 @@ jobs:
       - name: Test desktop transport and storage
         working-directory: source/web
         run: pnpm --filter @opentune/desktop test
+      - name: Check desktop layout and sign-in screens in Chrome
+        timeout-minutes: 5
+        run: node scripts/check_desktop_ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ECHO-Desktop-UI
+          path: dist/desktop-ui/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Build portable Windows app
         working-directory: source/web
         run: pnpm --filter @opentune/desktop dist --win zip --x64
