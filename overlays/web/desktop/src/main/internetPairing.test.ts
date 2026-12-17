@@ -19,6 +19,11 @@ class Relay implements RelaySocket {
 }
 const cookie = 'SAPISID=echo-test-session; HSID=echo-test';
 const pause = (ms = 10) => new Promise<void>(r => setTimeout(r, ms));
+async function closed(relays: Relay[]) {
+  const end = performance.now() + 1_000;
+  while (relays.some(r => r.readyState !== 3) && performance.now() < end) await pause();
+  assert.ok(relays.every(r => r.readyState === 3), 'acknowledgement retries must finish and close the sockets');
+}
 async function rig(ttl = 2_000) {
   const relays: Relay[] = [];
   const receiver = await InternetPairingReceiver.start(() => { const r = new Relay(); relays.push(r); return r; }, ['wss://phone-relay.example', 'wss://pc-relay.example'], ttl, 5);
@@ -43,7 +48,7 @@ test('internet handoff adopts once and returns a decryptable signed acknowledgem
   assert.ok(relays.every(r => r.sent[0]?.[0] === 'REQ'));
   const p = await phone(receiver.offer.link);
   relays.forEach(r => {r.deliver(p.event); r.deliver(p.event);});
-  await done; receiver.close(); await pause(35);
+  await done; receiver.close(); await closed(relays);
   assert.equal(calls, 1);
   for (const r of relays) {
     const frame = r.sent.find(f => f[0] === 'EVENT')!;
@@ -68,7 +73,7 @@ test('another QR key, wrong purpose, malformed packets and wrong tags cannot sig
   relays[0]!.deliver({...good.event, tags: [['t','wrong']]});
   relays[0]!.deliver({...good.event, content: '{'});
   await pause(); assert.equal(calls, 0);
-  relays[1]!.deliver(good.event); await done; await pause(35);
+  relays[1]!.deliver(good.event); await done; await closed(relays);
   assert.equal(calls, 1); other.receiver.close();
 });
 
