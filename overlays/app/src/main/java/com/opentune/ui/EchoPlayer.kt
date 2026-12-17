@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,7 +93,7 @@ fun EchoPlayerLayout(state: PlayerUiState, position: () -> Long, buffered: () ->
                 "Lyrics" -> LyricsView(state.lyrics, position, actions.seekTo, Modifier.weight(1f).fillMaxWidth(),
                     shareSong = state.song, playing = { state.isPlaying }, seeks = seeks)
                 else -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Artwork(state.song.thumbnailUrl, Modifier.size(minOf(maxWidth, maxHeight.coerceAtLeast(1.dp))), RoundedCornerShape(25.dp))
+                    Artwork(state.song.thumbnailUrl, Modifier.size(minOf(maxWidth, maxHeight.coerceAtLeast(1.dp))).testTag("echo-player-artwork"), RoundedCornerShape(25.dp))
                 }
             }
         }

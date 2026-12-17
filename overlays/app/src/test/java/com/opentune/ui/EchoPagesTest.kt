@@ -72,6 +72,28 @@ class EchoPagesTest {
         compose.runOnIdle { assertTrue(AppSettings.equalizer.value.bands.all { it == 0f }); assertEquals(0f, AppSettings.equalizer.value.balance, .001f) }
         save("sound")
     }
+    @Test fun playerOnNarrowPhoneKeepsArtworkAboveControls() {
+        com.opentune.data.library.LibraryStore.init(compose.activity)
+        val song = com.opentune.data.model.Song("echo-player", "Blue Hour", "Northline", null, "3:46")
+        val state = com.opentune.ui.player.PlayerUiState(song, true, true, false, true, false, 0, 226_000L,
+            LyricsState.NotFound, listOf(song), 0, emptyList(), com.opentune.data.settings.SoundSettings(), ThemeSettings())
+        var nexts = 0
+        var closes = 0
+        show { Box(Modifier.width(320.dp).height(640.dp)) {
+            EchoPlayerLayout(state, { 84_000L }, { 100_000L },
+                com.opentune.ui.player.PlayerActions({}, { nexts++ }, {}, {}, {}, {}, {}, {}, { closes++ }))
+        } }
+        compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next track").performClick()
+        assertEquals(1, nexts)
+        val artwork = compose.onNodeWithTag("echo-player-artwork").fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText("Blue Hour").fetchSemanticsNode().boundsInRoot
+        assertTrue("Artwork overlaps controls", artwork.bottom <= title.top)
+        save("full-player")
+        compose.onNodeWithContentDescription("Close player").performClick()
+        assertEquals(1, closes)
+    }
+
     private fun save(name: String) {
         compose.waitForIdle()
         val view = compose.activity.window.decorView
