@@ -102,7 +102,7 @@ s = s[:a] + '''                            when (e.arguments?.getString("page"))
                                 else -> EchoSettingsScreen(content, { nav.popBackStack() }) { pages.open(it) }
                             }''' + s[b:]
 s = s.replace('LikedScreen(content, actions, onBack = { nav.popBackStack() })', 'EchoCollectionScreen("liked", "liked", content, actions) { nav.popBackStack() }')
-s = s.replace('LocalPlaylistScreen(e.arguments?.getString("id").orEmpty(), content, actions, onBack = { nav.popBackStack() })', 'EchoCollectionScreen(e.arguments?.getString("id").orEmpty(), "local", content, actions) { nav.popBackStack() }')
+s = s.replace('LocalPlaylistScreen(e.arguments?.getString("id").orEmpty(), content, actions, onBack = { nav.popBackStack() })', 'EchoCollectionScreen(e.arguments?.getString("id").orEmpty(), "local", content, actions, onSearch = openSearch) { nav.popBackStack() }')
 s = s.replace('CollectionScreen(e.arguments?.getString("id").orEmpty(), content, actions, onBack = { nav.popBackStack() })', 'EchoCollectionScreen(e.arguments?.getString("id").orEmpty(), "remote", content, actions) { nav.popBackStack() }')
 s = s.replace('EqualizerScreen(content, onBack = { nav.popBackStack() })', 'EchoSoundScreen(content) { nav.popBackStack() }')
 s = s.replace('LocalMusicScreen(content, actions, onBack = { nav.popBackStack() })', 'EchoLocalScreen(content, actions) { nav.popBackStack() }')
@@ -161,3 +161,10 @@ s = p.read_text().replace('Paste a Spotify or YouTube Music link, share one to E
 s = s.replace('Text("CSV file")', 'Text("Choose exported file")')
 s = s.replace('Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)', 'Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp)')
 p.write_text(s)
+p = root / 'app/src/main/java/com/opentune/ui/spotify/ImportScreen.kt'
+s = p.read_text()
+if 'import androidx.compose.foundation.background' not in s:
+    s = s.replace('package com.opentune.ui.spotify', 'package com.opentune.ui.spotify\n\nimport androidx.compose.foundation.background', 1)
+p.write_text(s)
+change(app, 'com.opentune.ui.library.ListeningHistoryScreen(content, actions, onBack = { nav.popBackStack() })',
+       'EchoHistoryScreen(content, actions) { nav.popBackStack() }')

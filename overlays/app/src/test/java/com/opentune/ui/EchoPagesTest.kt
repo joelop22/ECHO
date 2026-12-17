@@ -79,10 +79,10 @@ class EchoPagesTest {
             LyricsState.NotFound, listOf(song), 0, emptyList(), com.opentune.data.settings.SoundSettings(), ThemeSettings())
         var nexts = 0
         var closes = 0
-        show { Box(Modifier.width(320.dp).height(640.dp)) {
+        show { Box(Modifier.fillMaxSize()) { Box(Modifier.width(320.dp).height(640.dp)) {
             EchoPlayerLayout(state, { 84_000L }, { 100_000L },
                 com.opentune.ui.player.PlayerActions({}, { nexts++ }, {}, {}, {}, {}, {}, {}, { closes++ }))
-        } }
+        } } }
         compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next track").performClick()
         assertEquals(1, nexts)

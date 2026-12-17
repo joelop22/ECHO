@@ -36,7 +36,7 @@ import kotlinx.coroutines.CancellationException
 
 @Composable
 internal fun EchoTrack(song: Song, onPlay: () -> Unit, playing: Boolean = false,
-    trailing: (@Composable () -> Unit)? = null) {
+    onRemove: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
     var options by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).clickable(onClick = onPlay), verticalAlignment = Alignment.CenterVertically) {
         Artwork(song.thumbnailUrl, Modifier.size(46.dp), RoundedCornerShape(10.dp))
@@ -48,17 +48,23 @@ internal fun EchoTrack(song: Song, onPlay: () -> Unit, playing: Boolean = false,
         trailing?.invoke()
         EchoIconButton(AppIcons.MoreVert, "Options for ${song.title}", { options = true })
     }
-    if (options) SongMenuSheet(song, onDismiss = { options = false })
+    if (options) SongMenuSheet(song, onDismiss = { options = false }, top = if (onRemove == null) null else { close ->
+        com.opentune.ui.components.SheetButton("Remove from playlist", onClick = { onRemove(); close() })
+    })
 }
 
 /** One ECHO collection face for liked songs, local playlists, albums and remote playlists. */
 @Composable
-fun EchoCollectionScreen(id: String, kind: String, padding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
+fun EchoCollectionScreen(id: String, kind: String, padding: PaddingValues, actions: SongActions, onSearch: () -> Unit = {}, onBack: () -> Unit) {
     val context = LocalContext.current
     val liked by LibraryStore.liked.collectAsState()
     val playlists by LibraryStore.playlists.collectAsState()
     val saved by LibraryStore.savedLists.collectAsState()
     val local = playlists.firstOrNull { it.id == id }
+    val signedIn by com.opentune.data.account.AccountStore.signedIn.collectAsState()
+    LaunchedEffect(id, signedIn, local?.remoteId) {
+        if (signedIn && local?.remoteId != null) com.opentune.data.library.PlaylistSync.refresh(id)
+    }
     var collection by remember(id) { mutableStateOf<Collection?>(null) }
     var failure by remember(id) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -100,6 +106,7 @@ fun EchoCollectionScreen(id: String, kind: String, padding: PaddingValues, actio
                 LibraryStore.setSaved(SavedList(id, title, collection!!.subtitle, cover), !isSaved)
             }
         }
+        if (kind == "local") item { EchoPill("Add songs", AppIcons.Add, modifier = Modifier.fillMaxWidth(), onClick = onSearch) }
         if (kind == "local") item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             EchoPill("Rename", AppIcons.Edit) { rename = true }
             EchoPill("Delete", AppIcons.Delete) { delete = true }
@@ -108,7 +115,8 @@ fun EchoCollectionScreen(id: String, kind: String, padding: PaddingValues, actio
         if (kind == "remote" && collection == null && failure == null) item { CircularProgressIndicator(Modifier.size(28.dp), color = Color.White) }
         items(songs.indices.toList(), key = { "${songs[it].videoId}:$it" }) { index ->
             val song = songs[index]
-            EchoTrack(song, { actions.playAll(songs, index, false, title) }, song.videoId == actions.currentVideoId) {
+            EchoTrack(song, { actions.playAll(songs, index, false, title) }, song.videoId == actions.currentVideoId,
+                onRemove = if (kind == "local") ({ LibraryStore.removeFromPlaylist(id, index) }) else null) {
                 if (kind == "liked") EchoIconButton(AppIcons.Favorite, "Unlike ${song.title}", { LibraryStore.setLiked(song, false) })
             }
         }

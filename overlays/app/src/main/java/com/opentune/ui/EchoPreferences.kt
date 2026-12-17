@@ -29,6 +29,7 @@ import com.opentune.data.history.History
 import com.opentune.data.library.LibraryStore
 import com.opentune.data.settings.*
 import com.opentune.ui.components.glass
+import com.opentune.ui.components.GlassPage
 import com.opentune.ui.components.launchSafely
 import com.opentune.ui.components.markPath
 import com.opentune.ui.theme.AppIcons
@@ -41,13 +42,15 @@ import kotlinx.serialization.json.*
 @Composable
 internal fun EchoPage(title: String, padding: PaddingValues, onBack: () -> Unit,
     subtitle: String? = null, content: LazyListScope.() -> Unit) {
-    Surface(color = Color.Black, contentColor = Color(0xFFF3F5F6)) {
+    GlassPage(Modifier.fillMaxSize().background(Color.Black), content = { Box(Modifier.fillMaxSize().background(Color.Black)) }, overlay = {
+      Surface(color = Color.Transparent, contentColor = Color(0xFFF3F5F6)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = echoPadding(padding), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             item { EchoHeading(title, onBack) }
             if (subtitle != null) item { Text(subtitle, fontSize = 14.sp, color = Color.White.copy(alpha = .65f)) }
             content()
         }
-    }
+      }
+    })
 }
 
 @Composable

@@ -127,3 +127,14 @@ fun EchoLocalScreen(padding: PaddingValues, actions: SongActions, onBack: () -> 
         if (songs.isEmpty()) item { Text("Choose a music folder to find the audio files on this device.", fontSize = 14.sp, color = Color.White.copy(alpha = .6f)) }
     }
 }
+
+@Composable
+fun EchoHistoryScreen(padding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
+    val records by History.records.collectAsState()
+    EchoPage("Recently played", padding, onBack) {
+        items(records, key = { "${it.videoId}:${it.playedAt}" }) { record ->
+            EchoTrack(record.toSong(), { actions.playSong(record.toSong(), "Listening history") }, record.videoId == actions.currentVideoId)
+        }
+        if (records.isEmpty()) item { Text("Your recent listening will appear here.", fontSize = 14.sp, color = Color.White.copy(alpha = .6f)) }
+    }
+}
