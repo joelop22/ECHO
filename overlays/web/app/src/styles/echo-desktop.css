@@ -34,7 +34,7 @@
 .echo-nav-lens { top:4px; bottom:4px; }
 .echo-desktop-home-grid { display:grid; grid-template-columns:minmax(0,1fr) 224px; gap:32px; align-items:start; }
 .echo-home-feed { min-width:0; }
-.echo-desktop-hero { position:relative; height:270px; overflow:hidden; border-radius:70px 28px 42px 28px; border:1px solid #ffffff36; background:#121719; isolation:isolate; }
+.echo-desktop-hero { position:relative; height:270px; overflow:hidden; border-radius:0; border:0; clip-path:url(#echo-desktop-hero-curve); background:#121719; isolation:isolate; }
 .echo-desktop-hero > .echo-art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
 .echo-desktop-hero::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,#0000 20%,#000a 75%,#000d); pointer-events:none; z-index:1; }
 .echo-desktop-hero-copy { position:absolute; z-index:2; bottom:24px; left:25px; right:84px; }
@@ -102,3 +102,6 @@
 @media(max-width:980px) { .echo-desktop-home-grid { grid-template-columns:minmax(0,1fr) 190px; gap:22px; } .echo-desktop-now { padding-left:18px; } .echo-desktop-hero { height:225px; } .echo-mini-volume,.echo-mini-timer { display:none; } .echo-mini-player { gap:10px!important; } .echo-page { padding-left:25px; padding-right:25px; } .echo-desktop-tiles { gap:10px; } }
 @media(max-width:760px) { .echo-desktop-home-grid { grid-template-columns:minmax(0,1fr); } .echo-desktop-now { display:none; } .echo-page { padding:20px 20px 28px; } .echo-mini-seek,.echo-extra-transport { display:none; } .echo-desktop-footer { padding:9px 16px 14px; } .echo-mini-info { flex:1; } .echo-desktop-tiles { grid-template-columns:repeat(4,minmax(0,1fr)); } .echo-tile-copy { left:8px; bottom:8px; right:7px; } .echo-tile-copy strong { font-size:12px; } .echo-tile-copy small { font-size:9px; } .echo-profile-button { right:23px; } .echo-playlists { grid-template-columns:repeat(2,minmax(0,1fr)); } .echo-sign-in-card { flex-direction:column; align-items:flex-start; } }
 @media(max-width:440px) { .echo-desktop-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .echo-mini-player .echo-transport.compact .echo-icon { width:28px; min-width:28px; } .echo-capsule a span { display:none; } .echo-capsule a[aria-current=page] span { display:block; } }
+
+.echo-hero-definitions { position:absolute; width:0; height:0; pointer-events:none; }
+.echo-desktop-hero > .echo-hero-outline { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }

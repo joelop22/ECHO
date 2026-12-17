@@ -33,7 +33,7 @@ function Dialog() {
   useEffect(()=>{if(state?.step!=='done')return;const timer=setTimeout(close,2000);return()=>clearTimeout(timer);},[state]);
   const link=state?.step==='code'?state.link:null;
   const qr=useMemo(()=>link?renderSVG(link,{ecc:'M',border:2,pixelSize:5,blackColor:'#000',whiteColor:'#fff'}):null,[link]);
-  const seconds=state?.step==='code'?Math.max(0,Math.ceil((state.expiresInMs-(clock-started))/1000)):0;
+  const seconds=state?.step==='code'?Math.max(0,Math.min(Math.ceil(state.expiresInMs/1000),Math.ceil((state.expiresInMs-(clock-started))/1000))):0;
   return <EchoDialog title="Sign in to YouTube Music" onClose={close}>
     <p>Use your signed-in ECHO phone to connect this PC. Wi-Fi, Ethernet or mobile data—different networks work.</p>
     <div className="echo-auth-qr" aria-live="polite">{qr?<div role="img" aria-label="Encrypted ECHO sign-in QR code" dangerouslySetInnerHTML={{__html:qr}}/>:state?.step==='done'?<Check size={60}/>:<Smartphone size={48}/>}</div>
