@@ -1,6 +1,6 @@
 # ECHO
 
-A personal Android and Windows music player, based on [NepTune / OpenTune](https://github.com/justshivv/Opentune).
+A personal Android and Windows music player
 
 ## Design and behaviour
 
@@ -34,11 +34,10 @@ Both platforms retain the upstream lyrics, room, and device-control implementati
 
 ## Limits
 
-Rooms and paired-device control use upstream protocols; testing on physical devices and in a compatible car remains necessary. Each participant streams independently, so buffering and Bluetooth delay prevent guaranteed sample-accurate multi-speaker synchronization. Spotify imports transfer playlist metadata and match recordings on YouTube Music; these are not Spotify plays. Protected first-party NepTune add-ons may refuse independently signed builds. Telegram is optional and is unavailable in this initial Android build without TDLib. No upstream service credentials are included.
-
+Rooms and paired-device control use upstream protocols; testing on physical devices and in a compatible car remains necessary. Each participant streams independently, so buffering and Bluetooth delay prevent guaranteed sample-accurate multi-speaker synchronization. Spotify imports transfer playlist metadata and match recordings on YouTube Music; these are not Spotify plays. =
 ## Licence
 
-GPL-3.0-only. Original copyrights, licence and third-party notices are retained in the materialized source. This repository includes the GPL licence. ECHO is an independent personal fork and is not an official Spotify, YouTube or NepTune release.
+GPL-3.0-only. Original copyrights, licence and third-party notices are retained in the materialized source. This repository includes the GPL licence. ECHO is an independent personal fork and is not an official Spotify or YouTube.
 
 ## 0.1.1 fix
 
@@ -50,7 +49,7 @@ The native Android Home, Search, Library, player, Profile, Settings, Appearance 
 
 Windows has ECHO Home, Search, Library, playlist, Profile and settings pages, a new floating player and capsule navigation, native-bridge playback, local likes, and local playlist backup and restore. Empty and offline states show the actual library rather than sample songs or invented listening counts.
 
-Both platforms use a black page canvas, artwork only inside covers/cards, Neptune's real liquid lens, and ECHO's three-bar E opening reveal. Motion and simpler-glass preferences are available. Original source and licence notices remain intact.
+Both platforms use a black page canvas, artwork only inside covers/cards, real liquid lens, and ECHO's three-bar E opening reveal. Motion and simpler-glass preferences are available. Original source and licence notices remain intact.
 
 Validation: Android CI compiles and signs the APK, verifies its application identity, and runs core import/update/room/device tests. Windows CI type-checks both the React app and Electron bridge, tests import/matching/library/room/device behaviour and desktop transport/storage, then packages the portable ZIP. Browser QA covers local library creation and persistence, settings and navigation. Live account streaming, multiple physical devices and a car head unit still require device testing.
 
