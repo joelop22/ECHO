@@ -49,7 +49,7 @@ test('internet handoff adopts once and returns a decryptable signed acknowledgem
     const e = frame[1] as {content: string; sig: string; id: string; pubkey: string};
     assert.ok(schnorr.verify(Buffer.from(e.sig, 'hex'), Buffer.from(e.id, 'hex'), Buffer.from(e.pubkey, 'hex')));
     const answer = JSON.parse(e.content) as {a: string};
-    assert.deepEqual(JSON.parse(new TextDecoder().decode(await shareOpen(p.key, fromBase64Url(answer.a), 'answer'))), ['youtube']);
+    assert.equal(new TextDecoder().decode(await shareOpen(p.key, fromBase64Url(answer.a), 'ack')), 'youtube');
     assert.equal(r.readyState, 3);
   }
 });

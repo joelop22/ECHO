@@ -97,7 +97,7 @@ export class InternetPairingReceiver {
         try { if (!await adopt(cookie)) { this.used = false; return fail('bad-session'); } }
         catch { this.used = false; return fail('internal'); }
         if (this.stopped) return;
-        const answer = toBase64Url(await shareSeal(key, new TextEncoder().encode(JSON.stringify(['youtube'])), 'answer'));
+        const answer = toBase64Url(await shareSeal(key, new TextEncoder().encode('youtube'), 'ack'));
         const unsigned = { pubkey: '', created_at: Math.floor(Date.now() / 1000), kind: SHARE_KIND, tags: [['t', this.tag]], content: JSON.stringify({ a: answer }) };
         const secret = randomBytes(32); unsigned.pubkey = Buffer.from(schnorr.getPublicKey(secret)).toString('hex');
         const id = createHash('sha256').update(JSON.stringify([0, unsigned.pubkey, unsigned.created_at, unsigned.kind, unsigned.tags, unsigned.content])).digest();
