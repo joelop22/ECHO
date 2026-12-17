@@ -194,3 +194,7 @@ change(glass, '    val sampled = backdropBlurOn()',
        '    val hardware = androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated\n    val sampled = backdropBlurOn() && hardware')
 change(glass, 'LocalHazeState provides haze.takeIf { !ui.reduceBlur },',
        'LocalHazeState provides haze.takeIf { !ui.reduceBlur && hardware },')
+# ECHO has a black status/header area, not the inherited automatic frost strip.
+# Page controls still use the recorded native liquid-glass backdrop below.
+change(glass, '            TopEdgeFrost(Modifier.align(Alignment.TopCenter).pageBleed(bleed))',
+       '            // ECHO keeps the page header and status area plain black.')
