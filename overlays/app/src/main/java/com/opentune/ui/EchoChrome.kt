@@ -35,7 +35,9 @@ fun EchoBottomChrome(
     Column(modifier.fillMaxWidth().padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        mini?.invoke(false, Modifier.widthIn(max = 520.dp).fillMaxWidth())
+        // MiniRow fills its constraints. Without a height it takes the whole
+        // window, covering the page and measuring the navigation below it away.
+        mini?.invoke(false, Modifier.widthIn(max = 520.dp).fillMaxWidth().height(CHROME_MINI_HEIGHT))
         Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().height(60.dp)
             .glass(CircleShape).padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
