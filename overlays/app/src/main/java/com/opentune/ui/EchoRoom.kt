@@ -29,7 +29,7 @@ fun EchoRoomScreen(padding: PaddingValues, vm: PlayerViewModel, code: String?, o
     val current by vm.player.currentIndex.collectAsState()
     var name by rememberSaveable { mutableStateOf(Together.savedName.ifBlank { "Joel" }) }
     var joining by rememberSaveable { mutableStateOf(code != null) }
-    var entered by rememberSaveable { mutableStateOf(code.orEmpty()) }
+    var entered by rememberSaveable { mutableStateOf(code?.takeUnless { it == "join" }.orEmpty()) }
     var message by rememberSaveable { mutableStateOf("") }
     val parsed = RoomCode.parse(entered)
     val r = room

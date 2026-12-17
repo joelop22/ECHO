@@ -71,7 +71,9 @@ fun EchoDevicesScreen(padding: PaddingValues, vm: PlayerViewModel, joining: Stri
     if (scanning) com.opentune.ui.account.QrScannerDialog(onDismiss = { scanning = false }) { text ->
         scanning = false
         val code = ConnectGroup.parse(text)
-        if (code != null) Connect.pair(code) else com.opentune.data.Pills.error("That isn't a device pairing code", context)
+        val watch = com.opentune.data.connect.WatchCode.parse(text)
+        if (watch != null) com.opentune.ui.account.PairingLinks.watch.value = watch
+        else if (code != null) Connect.pair(code) else com.opentune.data.Pills.error("That isn't a device pairing code", context)
     }
     if (reset) AlertDialog(onDismissRequest = { reset = false }, title = { Text("Disconnect all devices?") },
         text = { Text("You'll need to pair them again to reconnect.") }, confirmButton = { TextButton({ Connect.disconnectAll(); reset = false }) { Text("Disconnect") } },

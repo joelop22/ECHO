@@ -168,3 +168,29 @@ if 'import androidx.compose.foundation.background' not in s:
 p.write_text(s)
 change(app, 'com.opentune.ui.library.ListeningHistoryScreen(content, actions, onBack = { nav.popBackStack() })',
        'EchoHistoryScreen(content, actions) { nav.popBackStack() }')
+# The file action accepts Exportify's ZIP bundle as well as one CSV, just like
+# the in-app export receiver; decoding ZIP bytes as text silently lost songs.
+p = root / 'app/src/main/java/com/opentune/ui/spotify/ImportScreen.kt'
+s = p.read_text()
+before = '''                val (name, body) = withContext(Dispatchers.IO) { fileName(context, uri) to context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
+                val tracks = PlaylistCsv.parse(body)
+                if (tracks.isEmpty()) error("No songs found in that file. It needs track name and artist columns.")
+                text = ""
+                Preview.Ready(Found.FromCsv(name.substringBeforeLast('.').ifBlank { "Imported playlist" }, tracks))'''
+after = '''                val (name, bytes) = withContext(Dispatchers.IO) { fileName(context, uri) to context.contentResolver.openInputStream(uri)!!.use { it.readBytes() } }
+                val lists = ExportedPlaylists.read(name, bytes)
+                if (lists.isEmpty()) error("No songs found. Choose an Exportify CSV or ZIP with track name and artist columns.")
+                text = ""
+                Preview.Ready(if (lists.size == 1) Found.FromCsv(lists.first().name, lists.first().tracks) else Found.FromBundle(lists))'''
+if before not in s: raise SystemExit('ECHO playlist file picker patch no longer applies')
+p.write_text(s.replace(before, after, 1).replace('arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "*/*")', 'arrayOf("text/csv", "application/zip", "application/x-zip-compressed", "text/plain", "application/vnd.ms-excel", "*/*")'))
+
+change(app, 'EchoTogetherScreen(content, onRoom = { pages.open("together") }, onDevices = { pages.open("connect") })',
+       'EchoTogetherScreen(content, onRoom = { pages.open("together") }, onDevices = { pages.open("connect") }, onJoin = { pages.open("together?code=join") })')
+# RenderEffect/lens and Haze's Surface-backed blur need an accelerated View.
+# Software drawing (previews, accessibility captures and tests) must use the
+# existing solid-glass fallback instead of asking RenderScript for no Surface.
+change(glass, '    val sampled = backdropBlurOn()',
+       '    val hardware = androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated\n    val sampled = backdropBlurOn() && hardware')
+change(glass, 'LocalHazeState provides haze.takeIf { !ui.reduceBlur },',
+       'LocalHazeState provides haze.takeIf { !ui.reduceBlur && hardware },')
