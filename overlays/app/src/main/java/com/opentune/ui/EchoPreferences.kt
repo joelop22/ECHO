@@ -134,7 +134,7 @@ fun EchoPlaybackScreen(padding: PaddingValues, onBack: () -> Unit) {
                 AppSettings.updatePlayback { it.copy(crossfadeSeconds = if (enabled) 5 else 0, automix = false) }
             }
             if (playback.crossfadeSeconds > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-                Slider(playback.crossfadeSeconds.toFloat(), { v -> AppSettings.updatePlayback { it.copy(crossfadeSeconds = v.toInt()) } },
+                EchoSlider(playback.crossfadeSeconds.toFloat(), { v -> AppSettings.updatePlayback { it.copy(crossfadeSeconds = v.toInt()) } },
                     valueRange = 1f..12f, steps = 10, modifier = Modifier.weight(1f))
                 Text("${playback.crossfadeSeconds} s", Modifier.padding(start = 12.dp), fontSize = 13.sp)
             }

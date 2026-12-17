@@ -29,7 +29,7 @@ fun EchoAppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, onRe
         } } }
         item { EchoGroup { EchoLine("Your sound. Your space.", AppIcons.MusicNote, "Touch the glass to see the light move.") } }
         item { Text("Glass intensity", fontSize = 16.sp); Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(ui.echoGlassIntensity, { value -> AppSettings.updateUi { it.copy(echoGlassIntensity = value) } }, modifier = Modifier.weight(1f))
+            EchoSlider(ui.echoGlassIntensity, { value -> AppSettings.updateUi { it.copy(echoGlassIntensity = value) } }, modifier = Modifier.weight(1f))
             Text("${(ui.echoGlassIntensity * 100).toInt()}%", Modifier.padding(start = 12.dp), fontSize = 12.sp)
         } }
         item { Text("Accent color", fontSize = 16.sp); Spacer(Modifier.height(14.dp)); Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

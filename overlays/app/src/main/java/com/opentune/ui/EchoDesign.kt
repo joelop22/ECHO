@@ -60,11 +60,11 @@ internal fun EchoPill(title: String, icon: Int? = null, primary: Boolean = false
     val shape = CircleShape
     Row(modifier.heightIn(min = 48.dp)
         .then(if (primary) Modifier.clip(shape).background(Brush.linearGradient(listOf(Color(0xFFF0F5F5), Color(0xFFADBCBE)))) else Modifier.glass(shape))
-        .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 22.dp, vertical = 12.dp),
+        .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         val ink = if (primary) Color.Black else Color.White
         if (icon != null) { EchoIcon(icon, null, tint = ink); Spacer(Modifier.width(9.dp)) }
-        Text(title, color = ink.copy(alpha = if (enabled) 1f else .4f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(title, color = ink.copy(alpha = if (enabled) 1f else .4f), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

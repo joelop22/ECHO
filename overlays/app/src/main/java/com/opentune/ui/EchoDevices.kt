@@ -49,7 +49,7 @@ fun EchoDevicesScreen(padding: PaddingValues, vm: PlayerViewModel, joining: Stri
         } }
         item { Row(verticalAlignment = Alignment.CenterVertically) {
             EchoIcon(AppIcons.VolumeUp, null)
-            Slider(remote?.state?.volume ?: volume, { if (!Connect.setVolume(it)) vm.player.setVolume(it) }, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            EchoSlider(remote?.state?.volume ?: volume, { if (!Connect.setVolume(it)) vm.player.setVolume(it) }, modifier = Modifier.weight(1f).padding(start = 12.dp))
         } }
         item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device", AppIcons.QrCodeScanner) { Connect.setEnabled(true); Connect.ensureGroup(); pairing = true } }
         item { EchoToggle("Device connections", checked = enabled, change = Connect::setEnabled) }

@@ -57,6 +57,9 @@ class EchoPagesTest {
         compose.runOnIdle { assertTrue(AppSettings.ui.value.reduceBlur) }
         compose.onNodeWithText("Liquid").performClick()
         compose.runOnIdle { assertFalse(AppSettings.ui.value.reduceBlur) }
+        compose.onNode(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.SetProgress))
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(.3f) }
+        compose.runOnIdle { assertEquals(.3f, AppSettings.ui.value.echoGlassIntensity, .001f) }
         save("appearance")
     }
     @Test fun settingsLinksUseEchoDestinations() {
@@ -90,6 +93,9 @@ class EchoPagesTest {
         val artwork = compose.onNodeWithTag("echo-player-artwork").fetchSemanticsNode().boundsInRoot
         val title = compose.onNodeWithText("Blue Hour").fetchSemanticsNode().boundsInRoot
         assertTrue("Artwork overlaps controls", artwork.bottom <= title.top)
+        val queueText = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText("Queue").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(queueText) }
+        assertEquals("Queue should fit on one line", 1, queueText.single().lineCount)
         save("full-player")
         compose.onNodeWithContentDescription("Close player").performClick()
         assertEquals(1, closes)

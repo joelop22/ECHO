@@ -60,7 +60,7 @@ fun EchoSoundScreen(padding: PaddingValues, onBack: () -> Unit) {
         item { EchoMenu("Preset", AppIcons.Equalizer, preset?.label ?: "Custom") { presets = true } }
         item { Text("Balance", fontSize = 16.sp); Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("L", fontSize = 12.sp)
-            Slider(eq.balance, { v -> AppSettings.updateEqualizer { it.copy(balance = v) } }, valueRange = -1f..1f, modifier = Modifier.weight(1f))
+            EchoSlider(eq.balance, { v -> AppSettings.updateEqualizer { it.copy(balance = v) } }, valueRange = -1f..1f, modifier = Modifier.weight(1f))
             Text("R", fontSize = 12.sp)
         } }
         item { EchoPill("Reset", AppIcons.RestartAlt, modifier = Modifier.fillMaxWidth()) { AppSettings.updateEqualizer { it.copy(bands = List(15) { 0f }, balance = 0f, bassDb = 0f, trebleDb = 0f, preampDb = 0f) } } }
