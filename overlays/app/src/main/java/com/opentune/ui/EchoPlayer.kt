@@ -8,6 +8,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,9 +42,10 @@ fun EchoPlayerLayout(state: PlayerUiState, position: () -> Long, buffered: () ->
     val report by rememberUpdatedState(onCovering)
     DisposableEffect(Unit) { report(true); onDispose { report(false) } }
     LaunchedEffect(Unit) { onVideoShown(false) }
-    val bottom = if (pane == "Cover") 285.dp else 230.dp
+    var controlsHeightPx by remember { mutableIntStateOf(0) }
+    val bottom = with(LocalDensity.current) { controlsHeightPx.toDp() }
     GlassPage(Modifier.fillMaxSize().background(Color.Black), overlay = {
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { controlsHeightPx = it.height }.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(32.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
                 if (pane == "Cover") Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -94,6 +97,6 @@ fun EchoPlayerLayout(state: PlayerUiState, position: () -> Long, buffered: () ->
             }
         }
     })
-    if (timer) SleepTimerDialog { timer = false }
+    if (timer) EchoSleepTimer { timer = false }
     if (menu) SongMenuSheet(state.song, onDismiss = { menu = false })
 }

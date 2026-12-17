@@ -46,7 +46,7 @@ fun EchoBottomChrome(
             val active = if (searchSelected) 1 else when (selected) { 1 -> 2; 2 -> 3; else -> 0 }
             labels.forEachIndexed { index, title ->
                 Row(Modifier.weight(if (index == active) 1.7f else 1f).fillMaxHeight().clip(CircleShape)
-                    .background(if (index == active) Color.White.copy(alpha = .16f) else Color.Transparent)
+                    .then(if (index == active) Modifier.glass(CircleShape, Color.White.copy(alpha = .14f)) else Modifier)
                     .semantics { this.selected = index == active }
                     .clickable(role = Role.Tab, onClickLabel = title) {
                         when (index) { 0 -> onSelect(0); 1 -> onSearch(); 2 -> onSelect(1); else -> onSelect(2) }
@@ -54,7 +54,7 @@ fun EchoBottomChrome(
                     Icon(ImageVector.vectorResource(icons[index]), title, Modifier.size(22.dp), tint = Color.White)
                     if (index == active) {
                         Spacer(Modifier.width(6.dp))
-                        Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                        Text(title, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     }
                 }
             }

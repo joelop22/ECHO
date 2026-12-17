@@ -22,6 +22,7 @@ fun EchoProfileScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetti
     onListening: () -> Unit, onDevices: () -> Unit, onImport: () -> Unit, onTogether: () -> Unit, onAccount: () -> Unit,
     onAppearance: () -> Unit = onSettings, onPlayback: () -> Unit = onSettings, onBackup: () -> Unit = onSettings, onAbout: () -> Unit = onSettings) {
     val account by AccountStore.account.collectAsState()
+    val nickname = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("echo-personal", 0).getString("nickname", "Joel").orEmpty()
     val playlists by LibraryStore.playlists.collectAsState()
     val liked by LibraryStore.liked.collectAsState()
     val records by History.records.collectAsState()
@@ -30,23 +31,23 @@ fun EchoProfileScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetti
     LazyColumn(Modifier.fillMaxSize().background(Color.Black), contentPadding = echoPadding(contentPadding), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item { EchoHeading("Profile", onBack) }
         item { Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            Box(Modifier.size(82.dp).glass(CircleShape), contentAlignment = Alignment.Center) { Text(account?.name?.take(1)?.uppercase() ?: "E", fontSize = 33.sp) }
-            Text(account?.name ?: "Your ECHO", fontSize = 28.sp)
+            Box(Modifier.size(82.dp).glass(CircleShape), contentAlignment = Alignment.Center) { Text((account?.name ?: nickname).take(1).uppercase(), fontSize = 33.sp) }
+            Text(account?.name ?: nickname, fontSize = 28.sp)
         } }
         item { Row(Modifier.fillMaxWidth().glass(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).padding(vertical = 18.dp)) {
             listOf("$count" to "Songs", "${playlists.size}" to "Playlists", (if (minutes >= 60) "${minutes / 60} h" else "$minutes m") to "Listening").forEach { (value, label) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Text(value, fontSize = 22.sp); Text(label, fontSize = 12.sp, color = Color.White.copy(alpha = .6f)) }
             }
         } }
-        item { Spacer(Modifier.height(3.dp)) }
-        item { EchoMenu("Settings", AppIcons.Settings, onClick = onSettings) }
-        item { EchoMenu("Appearance", AppIcons.Palette, onClick = onAppearance) }
-        item { EchoMenu("Playback", AppIcons.PlayCircle, onClick = onPlayback) }
-        item { EchoMenu("Your devices", AppIcons.Devices, onClick = onDevices) }
-        item { EchoMenu("Backup & restore", AppIcons.CloudUpload, onClick = onBackup) }
+        item { EchoGroup {
+            EchoLine("Settings", AppIcons.Settings, onClick = onSettings); EchoDivider()
+            EchoLine("Appearance", AppIcons.Palette, onClick = onAppearance); EchoDivider()
+            EchoLine("Playback", AppIcons.PlayCircle, onClick = onPlayback); EchoDivider()
+            EchoLine("Your devices", AppIcons.Devices, onClick = onDevices); EchoDivider()
+            EchoLine("Backup & restore", AppIcons.CloudUpload, onClick = onBackup); EchoDivider()
+            EchoLine("About", AppIcons.Info, onClick = onAbout)
+        } }
         item { EchoMenu("Your listening", AppIcons.History, onClick = onListening) }
-        item { EchoMenu("Import from Spotify", AppIcons.LibraryMusicOutline, onClick = onImport) }
         item { EchoMenu("Account & connections", AppIcons.PersonOutline, onClick = onAccount) }
-        item { EchoMenu("About ECHO", AppIcons.Info, onClick = onAbout) }
     }
 }

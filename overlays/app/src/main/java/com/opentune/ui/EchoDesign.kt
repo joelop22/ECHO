@@ -37,7 +37,7 @@ internal fun EchoIcon(icon: Int, label: String?, modifier: Modifier = Modifier, 
 @Composable
 internal fun EchoIconButton(icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, glass: Boolean = false) {
     val shape = CircleShape
-    Box(modifier.size(46.dp).then(if (glass) Modifier.glass(shape) else Modifier.clip(shape))
+    Box(modifier.size(44.dp).then(if (glass) Modifier.glass(shape) else Modifier.clip(shape))
         .clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
         EchoIcon(icon, label)
     }
@@ -47,8 +47,8 @@ internal fun EchoIconButton(icon: Int, label: String, onClick: () -> Unit, modif
 internal fun EchoHeading(title: String, onBack: (() -> Unit)? = null, onProfile: (() -> Unit)? = null, action: (@Composable () -> Unit)? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (onBack != null) EchoIconButton(AppIcons.ArrowBack, "Back", onBack)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+        if (title.isNotBlank()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), color = Color.White, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium)
             if (onProfile != null) EchoIconButton(AppIcons.PersonOutline, "Profile", onProfile, glass = true)
             action?.invoke()
         }

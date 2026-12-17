@@ -86,3 +86,78 @@ text = text[:start] + '''internal fun Modifier.coverWash(tint: Color, artwork: S
 ''' + text[end:]
 file.write_text(text, encoding='utf-8')
 print('ECHO native screens, player and black-glass theme applied')
+
+# Route every personal-space destination to ECHO, including existing deep links.
+path = root / app
+s = path.read_text()
+a = s.index('                            SettingsScreen(\n', s.index('page("settings?page={page}"'))
+b = s.index('\n                        }\n                        page("discord-login")', a)
+s = s[:a] + '''                            when (e.arguments?.getString("page")) {
+                                "about" -> EchoAboutScreen(content) { nav.popBackStack() }
+                                "playback" -> EchoPlaybackScreen(content) { nav.popBackStack() }
+                                "account" -> EchoAccountScreen(content, { nav.popBackStack() }, { pages.open("login") }, { pages.open("connect") })
+                                "data" -> EchoBackupScreen(content) { nav.popBackStack() }
+                                "audio" -> EchoSoundScreen(content) { nav.popBackStack() }
+                                "look" -> EchoAppearanceScreen(content, { nav.popBackStack() }, { dive = 0f; opening = true }, {})
+                                else -> EchoSettingsScreen(content, { nav.popBackStack() }) { pages.open(it) }
+                            }''' + s[b:]
+s = s.replace('LikedScreen(content, actions, onBack = { nav.popBackStack() })', 'EchoCollectionScreen("liked", "liked", content, actions) { nav.popBackStack() }')
+s = s.replace('LocalPlaylistScreen(e.arguments?.getString("id").orEmpty(), content, actions, onBack = { nav.popBackStack() })', 'EchoCollectionScreen(e.arguments?.getString("id").orEmpty(), "local", content, actions) { nav.popBackStack() }')
+s = s.replace('CollectionScreen(e.arguments?.getString("id").orEmpty(), content, actions, onBack = { nav.popBackStack() })', 'EchoCollectionScreen(e.arguments?.getString("id").orEmpty(), "remote", content, actions) { nav.popBackStack() }')
+s = s.replace('EqualizerScreen(content, onBack = { nav.popBackStack() })', 'EchoSoundScreen(content) { nav.popBackStack() }')
+s = s.replace('LocalMusicScreen(content, actions, onBack = { nav.popBackStack() })', 'EchoLocalScreen(content, actions) { nav.popBackStack() }')
+s = s.replace('com.opentune.ui.library.ListeningProfileScreen(content, onBack = { nav.popBackStack() })', 'EchoListeningScreen(content, actions) { nav.popBackStack() }')
+s = s.replace('DownloadsScreen(content, actions, onBack = { nav.popBackStack() }, onOpenList = { id -> pages.open("downloaded/${Uri.encode(id)}") })', 'EchoDownloadsScreen(content, actions) { nav.popBackStack() }')
+a = s.index('                            ArtistScreen(\n', s.index('page("artist/{id}"'))
+b = s.index('\n                        }\n                        page(', a)
+s = s[:a] + '''                            EchoArtistScreen(e.arguments?.getString("id").orEmpty(), content, actions,
+                                onBack = { nav.popBackStack() }, onBrowse = { nav.openBrowse(it) })''' + s[b:]
+path.write_text(s)
+
+# Shared secondary-page components use the same compact ECHO header and glass groups.
+p = root / 'app/src/main/java/com/opentune/ui/components/Glass.kt'
+s = p.read_text(); a = s.index('    Column(', s.index('fun PageHeader(')); b = s.index('\n}\n', a)
+s = s[:a] + '''    Box(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp)) {
+        com.opentune.ui.EchoHeading(title, onBack, action = actions)
+    }''' + s[b:]; p.write_text(s)
+p = root / 'app/src/main/java/com/opentune/ui/components/SettingsComponents.kt'
+s = p.read_text(); a = s.index('    // The Poster layout lists', s.index('fun GroupCard(')); b = s.index('\n}\n', a)
+s = s[:a] + '''    Column(modifier.fillMaxWidth().padding(horizontal = 22.dp)
+        .glass(RoundedCornerShape(24.dp)), content = content)''' + s[b:]
+s = s.replace('com.opentune.ui.theme.tr(text).uppercase()', 'com.opentune.ui.theme.tr(text)')
+s = s.replace('Modifier.padding(start = 72.dp)', 'Modifier.padding(horizontal = 18.dp)')
+s = s.replace('MaterialTheme.colorScheme.outlineVariant,', 'MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),')
+s = s.replace('Modifier.size(26.dp)', 'Modifier.size(22.dp)').replace('Box(Modifier.width(26.dp))','Box(Modifier.width(14.dp))')
+p.write_text(s)
+# The two remaining backend-heavy workflows keep their parsing/session state,
+# with ECHO's header, glass groups, spacing and a black page behind them.
+for relative in ['ui/spotify/ImportScreen.kt', 'ui/connect/ConnectUi.kt', 'ui/together/TogetherScreen.kt']:
+    p = root / ('app/src/main/java/com/opentune/' + relative)
+    s = p.read_text().replace('contentPadding = contentPadding, modifier = Modifier.fillMaxSize()', 'contentPadding = PaddingValues(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 24.dp), modifier = Modifier.fillMaxSize().background(Color.Black)')
+    p.write_text(s)
+print('ECHO personal-space, collection, artist, offline and listening routes applied')
+
+change(app, 'com.opentune.ui.connect.ConnectScreen(content, entry.arguments?.getString("join"), onBack = { nav.popBackStack() })',
+       'EchoDevicesScreen(content, vm, entry.arguments?.getString("join")) { nav.popBackStack() }')
+
+# User-controlled liquid-glass depth and accents, independent of old theme presets.
+change('core/src/main/java/com/opentune/data/settings/AppSettings.kt', 'data class InterfaceSettings(',
+       'data class InterfaceSettings(\n    val echoGlassIntensity: Float = 0.7f,\n    val echoAccent: Int = 0xFFE2EBED.toInt(),')
+change(theme, '    val dark = true', '    val echoUi by com.opentune.data.settings.AppSettings.ui.collectAsState()\n    val dark = true')
+change(theme, 'primary = Color(0xFFE2EBED), onPrimary = Color.Black,', 'primary = Color(echoUi.echoAccent), onPrimary = Color.Black,')
+change(theme, '            LocalArtworkSeed provides artworkSeed,', '            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,\n            LocalArtworkSeed provides artworkSeed,')
+glass = 'app/src/main/java/com/opentune/ui/components/Glass.kt'
+change(glass, 'body.webLens(backdrop, shape, film, dark, lite) {', 'body.webLens(backdrop, shape, film, dark, lite, intensity = ui.echoGlassIntensity) {')
+change(glass, '    overlay: DrawScope.() -> Unit = {},', '    intensity: Float = 0.7f,\n    overlay: DrawScope.() -> Unit = {},')
+change(glass, 'val depth = lensDepth(22.dp.toPx(), size.minDimension)', 'val depth = lensDepth((12f + 20f * intensity.coerceIn(0f, 1f)).dp.toPx(), size.minDimension)')
+change(glass, 'val depth = lensDepth(30.dp.toPx(), size.minDimension)', 'val depth = lensDepth((16f + 20f * ui.echoGlassIntensity.coerceIn(0f, 1f)).dp.toPx(), size.minDimension)')
+# The room's original page included a separate chat dock; ECHO uses its shared capsule.
+change(app, 'com.opentune.ui.together.TogetherScreen(content, entry.arguments?.getString("code"), onBack = { nav.popBackStack() })',
+       'EchoRoomScreen(content, vm, entry.arguments?.getString("code"), { nav.popBackStack() }, { pages.open("connect") }, openSearch)')
+# Import keeps its matching and review engine, with the agreed ECHO file workflow.
+p = root / 'app/src/main/java/com/opentune/ui/spotify/ImportScreen.kt'
+s = p.read_text().replace('Paste a Spotify or YouTube Music link, share one to ECHO, or pick a CSV export. Songs play from YouTube Music. No sign-in needed.',
+    'Use Exportify to export your playlists, then choose the file here. You can also paste a playlist link.')
+s = s.replace('Text("CSV file")', 'Text("Choose exported file")')
+s = s.replace('Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)', 'Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp)')
+p.write_text(s)

@@ -1,12 +1,15 @@
 package com.opentune.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Slider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -18,26 +21,27 @@ import com.opentune.ui.theme.Text
 @Composable
 fun EchoAppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, onReplay: () -> Unit, onAdvanced: () -> Unit) {
     val ui by AppSettings.ui.collectAsState()
-    LazyColumn(Modifier.fillMaxSize().background(Color.Black), contentPadding = echoPadding(contentPadding), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        item { EchoHeading("Appearance", onBack) }
-        item { Text("Liquid glass. A black canvas. Your space.", color = Color.White.copy(alpha = .6f), fontSize = 14.sp) }
-        item { Text("Glass style", fontSize = 17.sp) }
-        item { EchoChips(listOf("Liquid", "Frosted"), if (ui.glassStyle == GlassStyle.WEB) "Liquid" else "Frosted") { label ->
-            AppSettings.updateUi { it.copy(glassStyle = if (label == "Liquid") GlassStyle.WEB else GlassStyle.LIQUID, reduceBlur = false) }
+    val style = if (ui.reduceBlur) "Minimal" else if (ui.glassStyle == GlassStyle.WEB) "Liquid" else "Frosted"
+    EchoPage("Appearance", contentPadding, onBack, "Choose the look and feel of ECHO.") {
+        item { Spacer(Modifier.height(8.dp)); Text("Glass style", fontSize = 18.sp) }
+        item { EchoChips(listOf("Liquid", "Frosted", "Minimal"), style) { label -> AppSettings.updateUi {
+            it.copy(glassStyle = if (label == "Frosted") GlassStyle.LIQUID else GlassStyle.WEB, reduceBlur = label == "Minimal", materialLook = false)
+        } } }
+        item { EchoGroup { EchoLine("Your sound. Your space.", AppIcons.MusicNote, "Touch the glass to see the light move.") } }
+        item { Text("Glass intensity", fontSize = 16.sp); Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(ui.echoGlassIntensity, { value -> AppSettings.updateUi { it.copy(echoGlassIntensity = value) } }, modifier = Modifier.weight(1f))
+            Text("${(ui.echoGlassIntensity * 100).toInt()}%", Modifier.padding(start = 12.dp), fontSize = 12.sp)
         } }
-        item { EchoMenu("Feel the glass", AppIcons.MusicNote, "Touch highlights, a curved lens and a soft spring") {} }
-        item { EchoSwitch("Reduce effects", "Use simpler glass surfaces.", ui.reduceBlur) { checked -> AppSettings.updateUi { it.copy(reduceBlur = checked) } } }
-        item { EchoSwitch("Enable motion", "Smooth transitions and touch response.", !ui.reduceAnimation) { checked -> AppSettings.updateUi { it.copy(reduceAnimation = !checked) } } }
-        item { EchoSwitch("Opening animation", "Let the ECHO logo reveal the app.", ui.openingAnimation) { checked -> AppSettings.updateUi { it.copy(openingAnimation = checked) } } }
-        item { EchoPill("Replay opening", AppIcons.PlayArrow, onClick = onReplay, enabled = !ui.reduceAnimation) }
-        item { EchoMenu("More appearance options", AppIcons.Tune, onClick = onAdvanced) }
-    }
-}
-
-@Composable
-private fun EchoSwitch(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) { Text(title, fontSize = 15.sp); Spacer(Modifier.height(5.dp)); Text(detail, fontSize = 12.sp, color = Color.White.copy(alpha = .6f)) }
-        Switch(checked, onCheckedChange = onChange)
+        item { Text("Accent color", fontSize = 16.sp); Spacer(Modifier.height(14.dp)); Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(0xFFE2EBED.toInt(), 0xFF88C4BE.toInt(), 0xFFD5A257.toInt(), 0xFFBEAB8A.toInt()).forEach { color ->
+                Box(Modifier.weight(1f).height(38.dp).clip(CircleShape).background(Color(color))
+                    .border(if (ui.echoAccent == color) 2.dp else 0.dp, Color.White, CircleShape)
+                    .clickable(onClickLabel = "Set accent color") { AppSettings.updateUi { it.copy(echoAccent = color) } })
+            }
+        } }
+        item { EchoDivider(); EchoToggle("Reduce effects", "Use a simpler, lighter interface.", ui.reduceBlur) { value -> AppSettings.updateUi { it.copy(reduceBlur = value) } } }
+        item { EchoToggle("Enable motion", "Keep smooth transitions and animations.", !ui.reduceAnimation) { value -> AppSettings.updateUi { it.copy(reduceAnimation = !value) } } }
+        item { EchoToggle("Opening animation", "Reveal ECHO when you open the app.", ui.openingAnimation) { value -> AppSettings.updateUi { it.copy(openingAnimation = value) } } }
+        item { EchoPill("Replay opening", AppIcons.PlayArrow, enabled = !ui.reduceAnimation, onClick = onReplay) }
     }
 }

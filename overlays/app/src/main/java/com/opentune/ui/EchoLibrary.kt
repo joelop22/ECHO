@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -26,6 +28,7 @@ import com.opentune.ui.library.LibraryNav
 import com.opentune.ui.theme.AppIcons
 import com.opentune.ui.theme.Text
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EchoLibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: LibraryNav) {
     val playlists by LibraryStore.playlists.collectAsState()
@@ -97,13 +100,14 @@ fun EchoLibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: 
         item { EchoMenu("On this device", AppIcons.Folder, onClick = nav.local) }
         item { EchoMenu("Your listening", AppIcons.History, onClick = nav.history) }
     }
-    if (add) AlertDialog(onDismissRequest = { add = false }, title = { Text("Add playlist") }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (add) ModalBottomSheet(onDismissRequest = { add = false }, containerColor = Color(0xFF151B1D), contentColor = Color.White) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).navigationBarsPadding().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Add playlist", fontSize = 27.sp)
             EchoMenu("Create playlist", AppIcons.Add) { add = false; naming = true }
-            EchoMenu("Import from Spotify", AppIcons.CloudUpload, "Exportify CSV, ZIP, or a playlist link") { add = false; nav.importPlaylist() }
-            EchoMenu("Import a file", AppIcons.Folder) { add = false; nav.importPlaylist() }
+            EchoMenu("Import from Spotify", AppIcons.CloudUpload, "Exportify, CSV, or a playlist link") { add = false; nav.importPlaylist() }
+            EchoMenu("Import a file", AppIcons.Description) { add = false; nav.importPlaylist() }
         }
-    }, confirmButton = { TextButton(onClick = { add = false }) { Text("Close") } })
+    }
     if (naming) AlertDialog(onDismissRequest = { naming = false }, title = { Text("Create playlist") }, text = {
         OutlinedTextField(value = name, onValueChange = { name = it.take(160) }, label = { Text("Playlist name") }, singleLine = true)
     }, confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = {
