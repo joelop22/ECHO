@@ -29,9 +29,10 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
 class EchoPagesTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private var previewCapture by mutableStateOf(false)
     @Before fun init() { AppSettings.init(compose.activity) }
     private fun show(content: @Composable () -> Unit) = compose.setContent {
-        OpenTuneTheme(ThemeSettings()) { Surface(Modifier.fillMaxSize(), color = Color.Black) { content() } }
+        OpenTuneTheme(ThemeSettings()) { CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides previewCapture) { Surface(Modifier.fillMaxSize(), color = Color.Black) { content() } } }
     }
     @Test fun aboutUsesEchoActionsAndKeepsLicenses() {
         show { EchoAboutScreen(PaddingValues()) {} }
@@ -95,11 +96,15 @@ class EchoPagesTest {
     }
 
     private fun save(name: String) {
+        // A bitmap Canvas cannot run the phone's RuntimeShader. Preview mode
+        // renders the same layout through its solid-glass fallback for capture.
+        compose.runOnIdle { previewCapture = true }
         compose.waitForIdle()
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
         File("build/screenshots/echo/$name.png").apply { parentFile!!.mkdirs() }.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
+        compose.runOnIdle { previewCapture = false }
     }
 }

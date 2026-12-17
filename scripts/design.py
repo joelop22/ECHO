@@ -191,7 +191,7 @@ change(app, 'EchoTogetherScreen(content, onRoom = { pages.open("together") }, on
 # Software drawing (previews, accessibility captures and tests) must use the
 # existing solid-glass fallback instead of asking RenderScript for no Surface.
 change(glass, '    val sampled = backdropBlurOn()',
-       '    val hardware = androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated\n    val sampled = backdropBlurOn() && hardware')
+       '    val hardware = androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated && !androidx.compose.ui.platform.LocalInspectionMode.current\n    val sampled = backdropBlurOn() && hardware')
 change(glass, 'LocalHazeState provides haze.takeIf { !ui.reduceBlur },',
        'LocalHazeState provides haze.takeIf { !ui.reduceBlur && hardware },')
 # ECHO has a black status/header area, not the inherited automatic frost strip.
