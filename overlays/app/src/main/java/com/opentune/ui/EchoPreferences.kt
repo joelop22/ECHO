@@ -106,14 +106,14 @@ fun EchoAboutScreen(padding: PaddingValues, onBack: () -> Unit) {
             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_SUBJECT, "ECHO ${BuildConfig.VERSION_NAME} diagnostics").putExtra(Intent.EXTRA_TEXT, log), "Share diagnostics"))
         } } }
-        item { Text("Released under the GNU GPL v3.\nBuilt on OpenTune / Neptune by justshivv, aerluc and contributors.",
+        item { Text("Released under the GNU GPL v3.",
             Modifier.fillMaxWidth().padding(top = 12.dp), fontSize = 12.sp,
             color = Color.White.copy(alpha = .5f), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
     }
     if (detail != null) AlertDialog(onDismissRequest = { detail = null }, title = { Text(detail!!) },
         text = { Text(if (detail == "Privacy")
             "Your library, preferences and listening history are stored on this device. Signing in connects to YouTube Music. Search, streaming, artwork and optional device connections contact their respective services. Backups are files you choose to save. ECHO's upstream usage reporting and automatic updater are disabled."
-            else "ECHO is free software under GNU GPL v3. It includes OpenTune / Neptune and their dependencies. Copyright and license notices are retained in the source. You can inspect, modify and redistribute it under those licenses.") },
+            else "ECHO is free software under GNU GPL v3. It includes OpenTune / Neptune by justshivv, aerluc and contributors, and their dependencies. Copyright and license notices are retained in the source. You can inspect, modify and redistribute it under those licenses.") },
         confirmButton = { TextButton({ detail = null }) { Text("Done") } },
         dismissButton = { if (detail == "Licenses") TextButton({ context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/joelop22/ECHO"))) }) { Text("Source code & licenses") } })
 }
