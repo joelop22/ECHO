@@ -32,13 +32,13 @@ internal fun Modifier.echoTvGlass(shape: Shape = TvShapes.Card): Modifier =
         .border(1.dp, Color.White.copy(alpha = .18f), shape)
 
 @Composable
-internal fun EchoTvBrand(modifier: Modifier = Modifier) {
+internal fun EchoTvBrand(modifier: Modifier = Modifier, showWordmark: Boolean = true) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Canvas(Modifier.size(26.dp)) {
             val h = size.height / 9
             for (i in 0..2) drawRoundRect(Color(0xFFF2F5F5), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (.22f + i * .24f)), size = androidx.compose.ui.geometry.Size(size.width * if(i == 1) .66f else 1f, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2))
         }
-        Text("E C H O", fontSize = 16.sp, color = TvColors.Text)
+        if (showWordmark) Text("E C H O", fontSize = 16.sp, color = TvColors.Text)
     }
 }
 

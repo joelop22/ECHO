@@ -24,9 +24,20 @@ import com.opentune.ui.theme.AppIcons
 import com.opentune.ui.theme.Icon
 import com.opentune.ui.theme.Text
 
-internal fun echoPadding(p: PaddingValues) = PaddingValues(
-    start = 22.dp, end = 22.dp,
-    top = p.calculateTopPadding() + 14.dp, bottom = p.calculateBottomPadding() + 24.dp,
+/** Insets are shared with the caller, not added twice on pages that already reserve them. */
+@Composable
+internal fun echoPadding(p: PaddingValues, insets: WindowInsets = WindowInsets.safeDrawing): PaddingValues {
+    val safe = insets.asPaddingValues()
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    return echoSafePadding(p, safe, direction)
+}
+
+internal fun echoSafePadding(p: PaddingValues, safe: PaddingValues,
+    direction: androidx.compose.ui.unit.LayoutDirection) = PaddingValues(
+    start = maxOf(p.calculateStartPadding(direction), safe.calculateStartPadding(direction)) + 22.dp,
+    end = maxOf(p.calculateEndPadding(direction), safe.calculateEndPadding(direction)) + 22.dp,
+    top = maxOf(p.calculateTopPadding(), safe.calculateTopPadding()) + 14.dp,
+    bottom = maxOf(p.calculateBottomPadding(), safe.calculateBottomPadding()) + 24.dp,
 )
 
 @Composable

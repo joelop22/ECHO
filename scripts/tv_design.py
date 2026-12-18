@@ -42,6 +42,14 @@ change(p,'.background(if (lit) focusedContainer else container, shape)', '''.bac
             .then(if (container == TvColors.Surface || container == TvColors.SurfaceHigh || container == TvColors.SurfaceTop) Modifier.echoTvGlass(shape) else Modifier)''')
 p='tv/src/main/java/com/opentune/tv/TvRoot.kt'
 change(p,'        Backdrop(nav, current)','        // ECHO keeps a plain black canvas on every TV page.')
+change(p,'Box(Modifier.fillMaxSize().background(TvColors.Background)) {',
+         'Box(Modifier.fillMaxSize().background(TvColors.Background).testTag("echo-tv-shell")) {')
+change(p,'                        .focusGroup()\n                        .fadeTopEdge(),',
+         '                        .focusGroup(),')
+# Remove the unused mask as well: it hid the first 32 dp of every page,
+# including the search field and player header while they were stationary.
+f=root/p;s=f.read_text();a=s.index('/**\n * Rows scrolled up fade out');b=s.index('/** Keeps the TV from dimming',a)
+f.write_text(s[:a]+s[b:])
 change(p,'                EnterPage(memory, pageFocus)\n            }\n        }','                EnterPage(memory, pageFocus)\n            }\n            if (current != Dest.NowPlaying) EchoTvMiniPlayer(nav)\n        }')
 f=root/p;s=f.read_text();a=s.index('@Composable\nprivate fun TopBar(');b=s.index('\nprivate val BAR_HEIGHT',a)
 s=s[:a]+'''@Composable
@@ -49,26 +57,35 @@ private fun TopBar(nav: TvNav, current: Dest, onBarFocused: () -> Unit) {
     val root = nav.stack.first()
     val requesters = remember { (Tabs + Dest.Settings).associateWith { FocusRequester() } }
     val currentTab = requesters[root] ?: requesters.getValue(Dest.Home)
-    Row(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier.fillMaxWidth().padding(start=TvSafe.Horizontal,end=TvSafe.Horizontal,top=TvSafe.Vertical,bottom=TvSpace.M)
+            .height(BAR_HEIGHT + 10.dp)
             .focusProperties { onEnter = { if(requestedFocusDirection != FocusDirection.Enter) runCatching { currentTab.requestFocus() } } }.focusGroup(),
-        verticalAlignment=Alignment.CenterVertically,
-        horizontalArrangement=Arrangement.spacedBy(18.dp),
     ) {
-        EchoTvBrand()
-        Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
+        EchoTvBrand(Modifier.align(Alignment.CenterStart).testTag("echo-tv-brand"), showWordmark = maxWidth >= 760.dp)
+        Box(Modifier.align(Alignment.Center).testTag("echo-tv-navigation")) {
             Row(Modifier.echoTvGlass(TvShapes.Pill).padding(5.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                 Tabs.forEach { tab ->
                     BarTab(tabName(tab),tab==root,requesters.getValue(tab),onBarFocused,{nav.goTab(tab)}, if(tab==Dest.Search) Icons.Rounded.Search else null)
                 }
             }
         }
-        BarTab("Profile",root==Dest.Settings,requesters.getValue(Dest.Settings),onBarFocused,{nav.goTab(Dest.Settings)},Icons.Rounded.AccountCircle)
+        Box(Modifier.align(Alignment.CenterEnd).testTag("echo-tv-profile")) {
+            BarTab("Profile",root==Dest.Settings,requesters.getValue(Dest.Settings),onBarFocused,{nav.goTab(Dest.Settings)},Icons.Rounded.AccountCircle)
+        }
     }
 }
 ''' + s[b:];f.write_text(s)
 change(p,'import androidx.compose.material.icons.rounded.Settings','import androidx.compose.material.icons.rounded.Settings\nimport androidx.compose.material.icons.rounded.AccountCircle')
+change(p,'import androidx.compose.ui.Modifier','import androidx.compose.ui.Modifier\nimport androidx.compose.ui.platform.testTag')
 change(p,'private val BAR_HEIGHT = 52.dp','private val BAR_HEIGHT = 44.dp')
+p='tv/src/main/java/com/opentune/tv/TvKit.kt'
+change(p,'contentPadding = PaddingValues(top = TvSpace.S, bottom = TvSafe.Vertical + TvSpace.XL)',
+         'contentPadding = PaddingValues(top = TvSpace.M, bottom = TvSafe.Vertical + TvSpace.XL)')
+p='tv/src/main/java/com/opentune/tv/TvSearch.kt'
+change(p,'import androidx.compose.ui.Modifier','import androidx.compose.ui.Modifier\nimport androidx.compose.ui.platform.testTag')
+change(p,'modifier = Modifier.safeSides().onFocusChanged',
+         'modifier = Modifier.safeSides().testTag("echo-tv-search-field").onFocusChanged')
 p='tv/src/main/java/com/opentune/tv/TvBrowse.kt'
 change(p,'    onItem: (ShelfItem) -> Unit,\n) {','    onItem: (ShelfItem) -> Unit,\n    onWelcome: () -> Unit = retry,\n) {')
 change(p,'        onSong = { nav.play(it, "Home") }, onItem = { nav.openShelfItem(it, "Home") },','        onSong = { nav.play(it, "Home") }, onItem = { nav.openShelfItem(it, "Home") },\n        onWelcome = { nav.goTab(Dest.Settings) },')

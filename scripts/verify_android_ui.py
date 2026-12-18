@@ -9,4 +9,5 @@ for name in ['EchoAboutScreen', 'EchoPlaybackScreen', 'EchoAccountScreen', 'Echo
     assert name + '(' in s, f'Missing ECHO route: {name}'
 chrome = (root / 'app/src/main/java/com/opentune/ui/EchoChrome.kt').read_text()
 assert 'fillMaxWidth().height(CHROME_MINI_HEIGHT)' in chrome
+assert not re.search(r'(?<!fun )TopEdgeFrost\(', s), 'Inherited root fade still obscures ECHO headers'
 print('ECHO Android routes and mini-player sizing verified')

@@ -94,3 +94,11 @@ Connection compatibility depends on the QR protocol, never matching ECHO release
 The 0.4.2 release verified standard Android media controls, not Origin Island rendering. On firmware with a music-app admission list, MediaStyle alone is insufficient. ECHO now declares `com.vivo.musicwidgetmix.support.service` with `CATEGORY_DEFAULT`, maps its bind action to Media3's real legacy media-browser binder and supplies Vivo's basic playback capability bits in metadata. No lyrics, likes or library capabilities are advertised without corresponding integration. The installed native Origin Player package also enables an explicit setup/help entry even when its island settings activity is private.
 
 Vivo firmware still decides admission and visibility. Use the system's Audio sources / All apps setting when available. The optional Windows helper reads existing recognized music lists, backs up the values, appends only `com.joel.echo` and verifies the write. It never changes ECHO's package identity or removes Spotify. It refuses absent, malformed or unknown lists; it does not manufacture replacement firmware defaults. Device verification remains required.
+
+## Android and TV 0.4.4 · Clear headers and safe alignment
+
+Removes the inherited page-wide top fade on phone and TV. Phone ECHO pages reserve the status bar and display cutout before their header, retain room for playback/navigation, and share existing inset padding rather than doubling it. Landscape cutouts are respected on either physical side, including right-to-left layouts.
+
+The TV capsule is centered on the screen independently of the brand and Profile button. Narrow TV windows use the E symbol without the wordmark to preserve room for navigation. The first page row reserves space for its focus outline; the search field and player no longer fade beneath an invisible mask. Album-card text gradients and the liquid-glass controls remain.
+
+Regression checks cover inset sharing, landscape cutouts, large phone text, TV navigation geometry at 960×540 and 720×405 dp, and the actual top of the TV search field. These layout fixes do not implement the separate TV redesign, night-mode, Spotify account or new pairing concepts.

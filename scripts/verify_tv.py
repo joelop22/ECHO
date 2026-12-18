@@ -10,7 +10,8 @@ leanback=next(x for x in manifest.findall('uses-feature') if x.get(a+'name')=='a
 assert leanback.get(a+'required')=='false', 'Custom Android TV boards must not require a certified leanback feature'
 assert 'com.joel.echo.tv' in (r/'tv/build.gradle.kts').read_text()
 s=(r/'tv/src/main/java/com/opentune/tv/TvRoot.kt').read_text()
-assert 'EchoTvMiniPlayer(nav)' in s and 'EchoTvBrand()' in s
+assert 'EchoTvMiniPlayer(nav)' in s and 'EchoTvBrand(' in s
+assert '.fadeTopEdge()' not in s, 'TV page mask must not obscure the first row or search field'
 s=(r/'tv/src/main/java/com/opentune/tv/TvSettings.kt').read_text()
 assert 'EchoTvSignInPanel(onClose = ::close)' in s
 assert 'include(":tv")' in (r/'settings.gradle.kts').read_text()

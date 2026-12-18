@@ -198,3 +198,8 @@ change(glass, 'LocalHazeState provides haze.takeIf { !ui.reduceBlur },',
 # Page controls still use the recorded native liquid-glass backdrop below.
 change(glass, '            TopEdgeFrost(Modifier.align(Alignment.TopCenter).pageBleed(bleed))',
        '            // ECHO keeps the page header and status area plain black.')
+
+# AppRoot has a second inherited frost overlay independent of GlassPage.
+# Remove it even for upgraded installs with the old preference still enabled.
+change(app, '            if (chromeRoute && route != "liked" && route != "playlist/{id}" && route != "collection/{id}") com.opentune.ui.components.TopEdgeFrost(Modifier.align(Alignment.TopCenter))',
+       '            // ECHO headers stay clear: safe insets, no page-wide fade overlay.')

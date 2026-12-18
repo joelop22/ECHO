@@ -72,6 +72,49 @@ class EchoTvTest {
         compose.onNodeWithText("Cancel").assertExists()
         save("echo-tv-sign-in")
     }
+
+    @Test fun navigationIsCenteredAndSearchHasNoBlackFade() {
+        showSearchShell()
+        assertHeaderAlignment()
+        val field=compose.onNodeWithTag("echo-tv-search-field").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val navigation=compose.onNodeWithTag("echo-tv-navigation").fetchSemanticsNode().boundsInRoot
+        assertTrue("Search must clear the navigation and focus ring", field.top > navigation.bottom)
+        // Draw the ComposeView itself so bitmap and semantics share their origin.
+        val view=compose.activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+        val bitmap=Bitmap.createBitmap(view.width,view.height,Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val x=field.center.x.toInt()
+        val top=android.graphics.Color.red(bitmap.getPixel(x,(field.top+with(compose.density) { 4.dp.toPx() }).toInt()))
+        val middle=android.graphics.Color.red(bitmap.getPixel(x,field.center.y.toInt()))
+        assertTrue("A page mask is darkening the top of the search field: $top / $middle", top >= middle * .7f)
+        bitmap.recycle()
+        save("echo-tv-search-no-fade")
+    }
+
+    @Test
+    @Config(qualifiers="w720dp-h405dp-land-television-xhdpi")
+    fun narrowTvKeepsNavigationBetweenTheBrandAndProfile() {
+        showSearchShell()
+        assertHeaderAlignment()
+        save("echo-tv-search-compact")
+    }
+
+    private fun showSearchShell() {
+        nav.goTab(Dest.Search)
+        nav.memoryAt(nav.stack.lastIndex).focusKey="field"
+        compose.setContent { TvTheme { TvShell(nav) } }
+        compose.waitForIdle()
+    }
+
+    private fun assertHeaderAlignment() {
+        val root=compose.onNodeWithTag("echo-tv-shell").fetchSemanticsNode().boundsInRoot
+        val brand=compose.onNodeWithTag("echo-tv-brand").fetchSemanticsNode().boundsInRoot
+        val tabs=compose.onNodeWithTag("echo-tv-navigation").fetchSemanticsNode().boundsInRoot
+        val profile=compose.onNodeWithTag("echo-tv-profile").fetchSemanticsNode().boundsInRoot
+        assertEquals("Navigation should be centered on the screen",root.center.x,tabs.center.x,1f)
+        assertTrue("Brand overlaps navigation", brand.right < tabs.left)
+        assertTrue("Profile overlaps navigation", tabs.right < profile.left)
+    }
     private fun save(name:String) {
         compose.waitForIdle()
         val view=compose.activity.window.decorView
