@@ -161,9 +161,12 @@ internal fun EchoTvOpening() {
 
 /** A section changes inside one navigation destination; give its new controls remote focus. */
 @Composable
-internal fun EchoTvSceneFocus(scene:String) {
+internal fun EchoTvSceneFocus(scene:String,initial:Boolean=false) {
     val memory=LocalPageMemory.current
+    val seen=remember {booleanArrayOf(false)}
     LaunchedEffect(scene) {
-        memory?.let {it.focusKey=null;it.wantsFocus=true;it.arrivals++}
+        // Initial mount belongs to the shell: it may be restoring a card after Back.
+        if(seen[0] || initial) memory?.let {it.focusKey=null;it.wantsFocus=true;it.arrivals++}
+        seen[0]=true
     }
 }

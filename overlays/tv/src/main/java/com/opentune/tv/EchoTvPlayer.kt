@@ -152,7 +152,7 @@ private fun EchoTvUpNext(nav:TvNav) {
 
 @Composable
 internal fun EchoTvSleepScreen(onClose:()->Unit) {
-    EchoTvSceneFocus("sleep-timer")
+    EchoTvSceneFocus("sleep-timer",initial=true)
     var selected by remember { mutableIntStateOf(30) }
     val state by SleepTimer.state.collectAsState()
     BackHandler(onBack=onClose)
