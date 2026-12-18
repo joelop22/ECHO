@@ -52,6 +52,8 @@ class VivoMusicTest {
         private val player = object : SimpleBasePlayer(Looper.getMainLooper()) {
             override fun getState(): State = State.Builder()
                 .setAvailableCommands(Player.Commands.Builder().addAllCommands().build()).build()
+            override fun handleRelease(): com.google.common.util.concurrent.ListenableFuture<*> =
+                com.google.common.util.concurrent.Futures.immediateVoidFuture()
         }
         private var session: MediaLibrarySession? = null
         override fun onCreate() {
@@ -60,6 +62,6 @@ class VivoMusicTest {
         }
         override fun onBind(intent: Intent?): IBinder? = super.onBind(VivoMusic.bindingIntent(intent))
         override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
-        override fun onDestroy() { session?.release(); player.release(); super.onDestroy() }
+        override fun onDestroy() { session?.let { removeSession(it); it.release() }; player.release(); super.onDestroy() }
     }
 }
