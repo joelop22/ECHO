@@ -26,7 +26,6 @@ function Invoke-Adb([string]$Arguments, [AllowNull()][string]$InputText = $null)
     $start.RedirectStandardError = $true
     $start.RedirectStandardInput = $true
     $utf8 = New-Object System.Text.UTF8Encoding($false)
-    $start.StandardInputEncoding = $utf8
     $start.StandardOutputEncoding = $utf8
     $start.StandardErrorEncoding = $utf8
     $process = New-Object System.Diagnostics.Process
@@ -35,8 +34,14 @@ function Invoke-Adb([string]$Arguments, [AllowNull()][string]$InputText = $null)
         [void]$process.Start()
         $output = $process.StandardOutput.ReadToEndAsync()
         $errors = $process.StandardError.ReadToEndAsync()
-        if ($null -ne $InputText) { $process.StandardInput.Write($InputText) }
-        $process.StandardInput.Close()
+        if ($null -ne $InputText) {
+            # StandardInputEncoding is unavailable on some .NET Framework builds.
+            # Write UTF-8 bytes directly so existing localized app names survive.
+            $bytes = $utf8.GetBytes($InputText)
+            $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $process.StandardInput.BaseStream.Flush()
+        }
+        $process.StandardInput.BaseStream.Close()
         if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'ADB timed out. Reconnect the unlocked phone and try again.' }
         $text = $output.GetAwaiter().GetResult()
         $err = $errors.GetAwaiter().GetResult()

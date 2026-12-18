@@ -27,6 +27,13 @@ foreach ($invalid in @('', 'null', '[]', '{}', '[broken]', '["bad; shell"]', '[4
 Assert-Throws { Add-EchoToList '[{"other":"field"}]' 'objects' } 'unknown object schema is rejected'
 Assert-True ((Quote-Shell "a'b") -ceq "'a'\''b'") 'remote shell quoting protects apostrophes'
 
+# Exercise the actual process/pipe code on both Windows PowerShell runtimes.
+# This child only echoes stdin; no ADB, phone or network is involved.
+$script:AdbPath = (Get-Command powershell.exe).Source
+$sample = 'json "quotes" ' + [char]0x539F + [char]0x5B50 + ' apostrophe' + "'"
+$roundtrip = Invoke-Adb '-NoProfile -Command "[Console]::InputEncoding=[Text.Encoding]::UTF8; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::Write([Console]::In.ReadToEnd())"' $sample
+Assert-True ($roundtrip -ceq $sample) 'process transport preserves localized JSON and quotes without native argument mangling'
+
 $script:Store = @{}
 $script:Writes = 0
 $script:FailAt = 0
