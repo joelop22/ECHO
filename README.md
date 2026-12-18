@@ -70,3 +70,13 @@ Validation includes relay-exchange tests for wrong keys, tampering, expiry, canc
 New PC sign-in QR codes carry a bounded two-minute duration instead of a PC timestamp. Android validates the code using its own elapsed clock, and the PC independently expires its one-time key using its elapsed clock. Adjusting a device's date or time cannot extend the receiver deadline. Account-transfer relay subscriptions use the unique sign-in tag without a wall-clock `since` filter that could hide the other device's reply.
 
 Android retains older QR support with limited clock-drift tolerance. Invalid, unsupported, and expired codes now produce distinct explanations. Install 0.4.1 on both devices and generate a new code. The same Node-generated QR fixture is tested by the desktop encoder, Kotlin parser and Android deep-link route, alongside expiry, consent, cancellation, account validation and encrypted exchange tests.
+
+## ECHO TV 0.4.1
+
+A separate Android TV / Google TV APK is built by `Build ECHO TV`. It uses package `com.joel.echo.tv`, a TV launcher banner, landscape screens and remote-first focus navigation. Android 8.0 or newer is required. The universal APK includes 32-bit ARM, 64-bit ARM and x86_64.
+
+ECHO TV has a plain black canvas, neutral glass surfaces, a capsule navigation bar, a featured home card, a persistent playback pill and an ECHO opening reveal. Search, collections, library, lyrics, queue, playback quality, media keys and paired-phone controls use the existing TV playback implementation. Settings are under Profile.
+
+For YouTube Music, choose Profile → Sign in with your phone on TV. On a phone running ECHO 0.4.1 or newer, sign in to YouTube Music first, then use Profile → Your devices → Sign in a computer to scan the TV code and approve the account. This sign-in uses encrypted internet relays and a two-minute elapsed-time deadline, so the devices may use different networks. Device pairing and optional phone trackpad controls remain separate actions.
+
+Build: `python3 scripts/prepare.py source --tv`, then `./gradlew :tv:assembleDebug` in `source`. TV CI checks the launcher and package identity, signs the APK with the retained personal debug key, runs TV remote/navigation/player/screen tests and encrypted TV/phone handoff tests, and uploads the APK plus checksums. TV tests run with fixture content and a simulated remote; physical-TV playback and a real Google account still need device verification. The app is for Android TV/Google TV, not Samsung Tizen or LG webOS.

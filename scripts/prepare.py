@@ -146,3 +146,6 @@ subprocess.run([sys.executable, str(HERE/'scripts/cross_network.py'), str(ROOT)]
 subprocess.run([sys.executable, str(HERE/'scripts/desktop_design.py'), str(ROOT)], check=True)
 
 subprocess.run([sys.executable, str(HERE/"scripts/qr_fix.py"), str(ROOT)], check=True)
+
+if "--tv" in sys.argv:
+    subprocess.run([sys.executable, str(HERE/"scripts/tv_design.py"), str(ROOT)], check=True)

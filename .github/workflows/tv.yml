@@ -1,0 +1,88 @@
+name: Build ECHO TV
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'upstream.json', 'overlays/tv/**', 'overlays/core/**', '.github/workflows/tv.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: echo-tv-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tv:
+    env:
+      ECHO_DEBUG_KEYSTORE: ${{ github.workspace }}/.echo-signing/debug.keystore
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: justshivv/Opentune
+          ref: af9ea0b06671903f01df0b51da3c4b432fc756fd
+          path: source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-37.0 build-tools;35.0.0 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Apply ECHO source changes
+        run: |
+          python3 scripts/prepare.py source --tv
+          python3 scripts/verify_tv.py source
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.echo-signing/debug.keystore
+          key: echo-explicit-debug-signing-v2
+      - name: Ensure the retained debug signing key exists
+        run: |
+          mkdir -p .echo-signing
+          if [ ! -f "$ECHO_DEBUG_KEYSTORE" ]; then
+            keytool -genkeypair -noprompt -keystore "$ECHO_DEBUG_KEYSTORE" -storepass android -keypass android -alias androiddebugkey -dname 'CN=ECHO Personal, O=ECHO, C=IN' -keyalg RSA -keysize 2048 -validity 10000
+          fi
+      - name: Build installable APK
+        working-directory: source
+        run: ./gradlew --no-daemon --max-workers=2 :tv:assembleDebug
+      - name: Verify Android signature and application identity
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs source/tv/build/outputs/apk/debug/*.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/tv/build/outputs/apk/debug/*.apk | sed -n '1,5p'
+      - name: Test TV focus, remote navigation, playback and screens
+        working-directory: source
+        run: ./gradlew --no-daemon --max-workers=2 :tv:testDebugUnitTest
+      - name: Test encrypted TV and phone sign-in
+        working-directory: source
+        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest --tests '*InternetSignInReceiverTest' --tests '*EchoInternetPairingTest' --tests '*WebShareTest'
+      - name: Name APK and record checksums
+        run: |
+          mkdir -p dist
+          cp source/tv/build/outputs/apk/debug/*.apk dist/ECHO-TV-0.4.1.apk
+          sha256sum dist/*.apk > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ECHO-TV
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ECHO-TV-layout-checks
+          path: |
+            source/tv/build/screenshots/
+            source/tv/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: TV-build-reports
+          path: |
+            source/tv/build/reports/
+            source/core/build/reports/
+          if-no-files-found: ignore
