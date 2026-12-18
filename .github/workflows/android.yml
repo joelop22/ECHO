@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: echo-android-${{ github.ref }}
+  group: echo-android-${{ github.ref }}${{ contains(github.event.head_commit.message, '[tv-only]') && '-skipped' || '' }}
   cancel-in-progress: true
 jobs:
   android:

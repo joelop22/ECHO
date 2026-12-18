@@ -151,3 +151,11 @@ subprocess.run([sys.executable, str(HERE/"scripts/system_music.py"), str(ROOT)],
 
 if "--tv" in sys.argv:
     subprocess.run([sys.executable, str(HERE/"scripts/tv_design.py"), str(ROOT)], check=True)
+
+# Robolectric's default hostname can rate-limit shared CI runners. Use the
+# canonical Maven Central endpoint for runtime artifacts in every native test module.
+for module in ('app', 'core', 'tv'):
+    change(f'{module}/build.gradle.kts', '    testOptions {', '''    testOptions {
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        }''')
