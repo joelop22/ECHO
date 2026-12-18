@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -89,6 +90,7 @@ internal fun EchoTvLibrary(nav:TvNav) {
 @Composable
 internal fun EchoTvSongListPage(nav:TvNav,title:String,subtitle:String?,songs:List<Song>,source:String,empty:String,art:String?,round:Boolean,note:String?,more:LazyListScope.()->Unit,kind:String?,covers:Boolean,songsTitle:String?) {
     val playing by nav.player.currentSong.collectAsState()
+    val memory=LocalPageMemory.current
     Row(Modifier.fillMaxSize().safeSides().padding(top=8.dp,bottom=10.dp).testTag("echo-tv-collection"),horizontalArrangement=Arrangement.spacedBy(26.dp)) {
         Column(Modifier.width(244.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Cover(art,Modifier.size(154.dp),if(round) TvShapes.Round else TvShapes.Card,px=TvArt.Large)
@@ -96,7 +98,7 @@ internal fun EchoTvSongListPage(nav:TvNav,title:String,subtitle:String?,songs:Li
             Text(title,style=TvType.Headline,maxLines=3,overflow=TextOverflow.Ellipsis)
             if(!subtitle.isNullOrBlank()) Text(subtitle,fontSize=15.sp,maxLines=3,color=TvColors.TextDim)
             if(songs.isNotEmpty()) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                TvPillButton("Play",{nav.playList(songs,0,source)},primary=true,icon=Icons.Rounded.PlayArrow,entryFocus=true,focusKey="play",modifier=Modifier.height(42.dp))
+                TvPillButton("Play",{nav.playList(songs,0,source)},primary=true,icon=Icons.Rounded.PlayArrow,entryFocus=true,focusKey="play",modifier=Modifier.height(42.dp).focusProperties {memory?.requesters?.get("song/0:${songs.first().videoId}")?.let {right=it;down=it}})
                 TvIconButton(Icons.Rounded.Shuffle,"Shuffle",{nav.playList(songs,0,source,shuffle=true)},size=42.dp,focusKey="shuffle")
             }
             if(!note.isNullOrBlank()) Text(note,fontSize=13.sp,color=TvColors.TextDim,maxLines=6,overflow=TextOverflow.Ellipsis)

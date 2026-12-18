@@ -42,6 +42,7 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
     val time by produceState(java.time.LocalTime.now()) { while(true) { delay(60_000);value=java.time.LocalTime.now() } }
     val scheduled=settings.scheduled && (time.hour>=22 || time.hour<6)
     val night=settings.night || scheduled
+    val inputMode=androidx.compose.ui.platform.LocalInputModeManager.current.inputMode
     val play=remember { FocusRequester() }
     val black=remember { FocusRequester() }
     val queueButton=remember { FocusRequester() }
@@ -51,7 +52,7 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
         dark=false
         if(night && settings.nightView=="Dark screen") { delay(30_000);dark=true }
     }
-    LaunchedEffect(dark,pairing,timer) { if(!pairing && !timer) runCatching { if(dark) black.requestFocus() else play.requestFocus() } }
+    LaunchedEffect(dark,pairing,timer,inputMode) { if(!pairing && !timer) {withFrameNanos { };runCatching { if(dark) black.requestFocus() else play.requestFocus() }} }
     LaunchedEffect(night,settings.nightView) { if(night && settings.nightView=="Lyrics") pane="Lyrics" }
     BackHandler(enabled=dark || pane!="Up next") { if(dark) {dark=false;lastInput=SystemClock.elapsedRealtime()} else pane="Up next" }
     if(pairing) { BackHandler { pairing=false };PairWithPhonePanel(nav.remote) {pairing=false};return }
@@ -65,7 +66,7 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
     }.testTag("echo-tv-full-player")) {
         val compact=maxWidth<800.dp
         val cover=minOf(if(compact) 168.dp else 220.dp,(maxHeight-54.dp)*.42f)
-        Column(Modifier.fillMaxSize().padding(horizontal=TvSafe.Horizontal,vertical=TvSafe.Vertical).alpha(if(night) 1f-settings.dim/150f else 1f),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal=TvSafe.Horizontal,vertical=TvSafe.Vertical).alpha(if(night) 1f-settings.dim/100f else 1f),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth().height(36.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 TvIconButton(Icons.Rounded.ArrowBack,"Back",{nav.back()},size=34.dp)
                 EchoTvBrand()

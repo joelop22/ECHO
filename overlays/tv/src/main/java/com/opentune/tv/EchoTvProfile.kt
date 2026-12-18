@@ -40,14 +40,12 @@ internal fun EchoTvProfile(nav:TvNav) {
         "Night mode" -> {EchoTvNightSettings {page="Profile"};return}
         "Playback" -> {EchoTvPlaybackScreen({page="Profile"}) {page="Sleep timer"};return}
         "Accounts" -> {EchoTvAccountScreen({page="Profile"},{page="Sign in"},{page="Import"},{page="Devices"});return}
-        "Devices" -> {EchoTvSettingsPage("Your devices","Choose where the music plays.",{page="Profile"}) {
-            item {EchoTvDeviceList(Modifier.safeSides()) {page="Pair"}}
-            val remote=nav.remote
-            if(remote!=null) {
-                val phones=remote.phones.phones.value
-                items(phones,key={it.id}) {phone->TvRowButton(phone.name,{remote.forget(phone)},Modifier.safeSides(),subtitle="Paired phone remote",value="Remove",icon=Icons.Rounded.Smartphone)}
-            }
-        };return}
+        "Devices" -> {
+            Column(Modifier.fillMaxSize()) {
+                EchoTvSectionHeader("Your devices","Choose where the music plays.") {page="Profile"}
+                Box(Modifier.weight(1f)) {EchoTvDeviceList(Modifier.safeSides().fillMaxSize(),remote=nav.remote) {page="Pair"}}
+            };return
+        }
         "Downloads" -> {EchoTvOfflineScreen(nav) {page="Profile"};return}
         "About","Licenses","Privacy","Diagnostics" -> {EchoTvAbout(page,{page="Profile"}) {page=it};return}
     }
@@ -75,9 +73,17 @@ internal fun EchoTvProfile(nav:TvNav) {
 
 @Composable
 internal fun EchoTvSettingsPage(title:String,subtitle:String,onBack:()->Unit,content:LazyListScope.()->Unit) {
-    TvPage(spacing=12.dp) {
-        item {Row(Modifier.safeSides(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {TvIconButton(Icons.Rounded.ArrowBack,"Back",onBack,size=36.dp);Column {Text(title,style=TvType.Headline);Text(subtitle,fontSize=15.sp,color=TvColors.TextDim)}}}
-        content()
+    Column(Modifier.fillMaxSize()) {
+        EchoTvSectionHeader(title,subtitle,onBack)
+        Box(Modifier.weight(1f)) {TvPage(spacing=12.dp,content=content)}
+    }
+}
+
+@Composable
+private fun EchoTvSectionHeader(title:String,subtitle:String,onBack:()->Unit) {
+    Row(Modifier.safeSides().fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+        TvIconButton(Icons.Rounded.ArrowBack,"Back",onBack,size=36.dp)
+        Column {Text(title,style=TvType.Headline);Text(subtitle,fontSize=15.sp,color=TvColors.TextDim)}
     }
 }
 
@@ -140,12 +146,14 @@ private fun EchoTvAccountScreen(onBack:()->Unit,onSignIn:()->Unit,onImport:()->U
 }
 
 @Composable
-internal fun EchoTvDeviceList(modifier:Modifier=Modifier,onPair:()->Unit) {
+internal fun EchoTvDeviceList(modifier:Modifier=Modifier,remote:TvRemote?=null,onPair:()->Unit) {
     val view by Connect.view.collectAsState();val group by Connect.group.collectAsState();val enabled by Connect.enabled.collectAsState()
+    val phones=remote?.phones?.phones?.collectAsState()?.value.orEmpty()
     LazyColumn(modifier.fillMaxWidth().heightIn(max=360.dp),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(8.dp)) {
         item {TvRowButton("Pair a device",onPair,icon=Icons.Rounded.QrCode2,entryFocus=true,focusKey="device:pair",subtitle="Scan with ECHO on your phone")}
         item {TvRowButton("This TV",{Connect.transferTo(Connect.myId)},icon=Icons.Rounded.Tv,value=if(view?.activeId==null || view?.activeId==view?.myId) "Playing here" else null)}
         items(view?.devices.orEmpty(),key={it.id}) {device->TvRowButton(device.name,{Connect.transferTo(device.id)},subtitle=doing(device),icon=formIcon(device.form),value=if(view?.activeId==device.id) "Playing here" else null)}
+        items(phones,key={"phone:${it.id}"}) {phone->TvRowButton(phone.name,{remote?.forget(phone)},subtitle="Paired phone remote",value="Remove",icon=Icons.Rounded.Smartphone)}
         if(group==null) item {Text("Pair your phone to see your other devices here.",fontSize=14.sp,color=TvColors.TextDim)}
         else if(!enabled) item {TvRowButton("Enable device connections",{Connect.setEnabled(true)},icon=Icons.Rounded.Cast)}
         else if(view?.relays==0) item {Text("Connecting to your devices…",fontSize=14.sp,color=TvColors.TextDim)}
