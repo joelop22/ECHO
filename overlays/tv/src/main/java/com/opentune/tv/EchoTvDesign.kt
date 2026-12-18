@@ -54,7 +54,7 @@ internal fun EchoTvHero(item: ShelfItem?, onOpen: () -> Unit) {
                 Text("YOUR SOUND. YOUR SPACE.", fontSize = 12.sp, color = TvColors.TextDim, letterSpacing = 2.sp)
                 Text(item?.title?.let { "Featured · $it" } ?: "Welcome to ECHO", style = TvType.Headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(item?.subtitle?.takeIf { it.isNotBlank() } ?: "Make room for the music you love.", style = TvType.Meta, maxLines = 1, color = TvColors.TextDim, overflow = TextOverflow.Ellipsis)
-                TvPillButton(if(item != null) "Open featured" else "Explore your music", onOpen, primary = true, entryFocus = true, focusKey = "echo:featured", modifier = Modifier.height(40.dp))
+                TvPillButton(if(item != null) "Open featured" else "Get started", onOpen, primary = true, entryFocus = true, focusKey = "echo:featured", modifier = Modifier.height(40.dp))
             }
         }
         Column(Modifier.width(156.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {

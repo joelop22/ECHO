@@ -63,10 +63,12 @@ private fun TopBar(nav: TvNav, current: Dest, onBarFocused: () -> Unit) {
 change(p,'import androidx.compose.material.icons.rounded.Settings','import androidx.compose.material.icons.rounded.Settings\nimport androidx.compose.material.icons.rounded.AccountCircle')
 change(p,'private val BAR_HEIGHT = 52.dp','private val BAR_HEIGHT = 44.dp')
 p='tv/src/main/java/com/opentune/tv/TvBrowse.kt'
+change(p,'    onItem: (ShelfItem) -> Unit,\n) {','    onItem: (ShelfItem) -> Unit,\n    onWelcome: () -> Unit = retry,\n) {')
+change(p,'        onSong = { nav.play(it, "Home") }, onItem = { nav.openShelfItem(it, "Home") },','        onSong = { nav.play(it, "Home") }, onItem = { nav.openShelfItem(it, "Home") },\n        onWelcome = { nav.goTab(Dest.Settings) },')
 change(p,'    TvPage {\n        if (recents.isNotEmpty())','''    TvPage(spacing = 20.dp) {
         item(key = "echo:hero") {
             val feature = (feed as? Load.Done)?.value?.flatMap { it.items }?.firstOrNull { it.browseId != null }
-            EchoTvHero(feature) { if (feature != null) onItem(feature) else retry() }
+            EchoTvHero(feature) { if (feature != null) onItem(feature) else onWelcome() }
         }
         if (recents.isNotEmpty())''')
 change(p,'import androidx.compose.runtime.remember','import androidx.compose.runtime.remember\nimport androidx.compose.ui.unit.dp')

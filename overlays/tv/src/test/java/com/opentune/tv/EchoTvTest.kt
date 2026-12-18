@@ -52,6 +52,12 @@ class EchoTvTest {
         assertTrue(opened)
         save("echo-tv-home-feature")
     }
+    @Test fun gettingStartedOpensAccountSetupInsteadOfRetryingAnEmptyFeed() {
+        var opened=false
+        compose.setContent { TvTheme { HomeContent(emptyList(),Load.Done(emptyList()),emptyList(),{fail("Welcome retried the feed")},{},{},onWelcome={opened=true}) } }
+        compose.onNodeWithText("Get started").performClick()
+        assertTrue(opened)
+    }
     @Test fun settingsAndTvLauncherIdentityAreEcho() {
         compose.setContent { TvTheme { SettingsScreen(nav) } }
         compose.onNodeWithText("Profile & settings").assertExists()
