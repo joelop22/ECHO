@@ -73,7 +73,7 @@ Android retains older QR support with limited clock-drift tolerance. Invalid, un
 
 ## ECHO TV 0.4.1
 
-A separate Android TV / Google TV APK is built by `Build ECHO TV`. It uses package `com.joel.echo.tv`, a TV launcher banner, landscape screens and remote-first focus navigation. Android 8.0 or newer is required. The universal APK includes 32-bit ARM, 64-bit ARM and x86_64.
+A separate Android TV / Google TV APK is built by `Build ECHO TV`. It uses package `com.joel.echo.tv`, a TV launcher banner, landscape screens and remote-first focus navigation. Both TV and ordinary Android launcher entries are included, and Leanback is optional, so custom Android 13 TV boards can launch it too. Android 8.0 or newer is required. The universal APK includes 32-bit ARM, 64-bit ARM and x86_64.
 
 ECHO TV has a plain black canvas, neutral glass surfaces, a capsule navigation bar, a featured home card, a persistent playback pill and an ECHO opening reveal. Search, collections, library, lyrics, queue, playback quality, media keys and paired-phone controls use the existing TV playback implementation. Settings are under Profile.
 

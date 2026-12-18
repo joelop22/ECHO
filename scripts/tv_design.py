@@ -18,6 +18,13 @@ for p in (root/'tv/src').rglob('*'):
  if p.is_file() and p.suffix in {'.kt','.xml'}:
   p.write_text(p.read_text().replace('NepTune','ECHO'))
 change('tv/src/main/AndroidManifest.xml','android:label="ECHO"','android:label="ECHO TV"')
+change('tv/src/main/AndroidManifest.xml', 'android:name="android.software.leanback" android:required="true"', 'android:name="android.software.leanback" android:required="false"')
+change('tv/src/main/AndroidManifest.xml', '            <!-- "Play', '''            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- "Play''')
+
 for name in ['ic_launcher_foreground.xml','ic_launcher_background.xml','ic_launcher_monochrome.xml']:
  source=root/'app/src/main/res/drawable'/name
  if source.exists():shutil.copyfile(source,root/'tv/src/main/res/drawable'/name)

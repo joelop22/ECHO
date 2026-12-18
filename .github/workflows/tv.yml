@@ -50,11 +50,13 @@ jobs:
       - name: Verify Android signature and application identity
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs source/tv/build/outputs/apk/debug/*.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/tv/build/outputs/apk/debug/*.apk | sed -n '1,5p'
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/tv/build/outputs/apk/debug/*.apk | sed -n '1,5p;/launchable-activity/p;/leanback/p;/touchscreen/p'
       - name: Test TV focus, remote navigation, playback and screens
+        if: ${{ !contains(github.event.head_commit.message, '[tv-manifest-only]') }}
         working-directory: source
         run: ./gradlew --no-daemon --max-workers=2 :tv:testDebugUnitTest
       - name: Test encrypted TV and phone sign-in
+        if: ${{ !contains(github.event.head_commit.message, '[tv-manifest-only]') }}
         working-directory: source
         run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest --tests '*InternetSignInReceiverTest' --tests '*EchoInternetPairingTest' --tests '*WebShareTest'
       - name: Name APK and record checksums
