@@ -40,6 +40,22 @@ class EchoPairingLinksTest {
         val text = String(PairingCrypto.decode(fixture().substringAfter('#'))).replace("w2|", "w9|")
         assertTrue(scan("opentune://pair/web#" + PairingCrypto.encode(text.toByteArray())))
         assertNull(PairingLinks.pendingWeb.value)
-        assertTrue(PairingLinks.problem.value!!.contains("newer ECHO"))
+        assertTrue(PairingLinks.problem.value!!.contains("protocol this phone cannot read"))
+    }
+
+    @Test fun legacyInternetPcCodeStillReachesApproval() {
+        val fields = String(PairingCrypto.decode(fixture().substringAfter('#'))).split('|')
+        val payload = PairingCrypto.encode("w1|${System.currentTimeMillis() + 120_000}|${fields[2]}|youtube".toByteArray())
+        assertTrue(scan("opentune://pair/web#" + payload))
+        assertNotNull(PairingLinks.pendingWeb.value)
+        assertNull(PairingLinks.problem.value)
+    }
+
+    @Test fun legacyLocalTvCodeStillReachesApproval() {
+        val old = com.opentune.data.account.PairingOffer.create("192.168.1.20", 8452)
+        assertTrue(scan(old.link))
+        assertNotNull(PairingLinks.pending.value)
+        assertNull(PairingLinks.problem.value)
+        PairingLinks.dismiss()
     }
 }

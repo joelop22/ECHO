@@ -54,18 +54,18 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/app/build/outputs/apk/debug/*.apk | sed -n '1,5p'
       - name: Test mini-player size, navigation and playback controls
         working-directory: source
-        run: ./gradlew --no-daemon --max-workers=2 :app:testDebugUnitTest --tests '*EchoChromeTest' --tests '*EchoPagesTest' --tests '*EchoPairingLinksTest' --tests '*WebSignInTest'
+        run: ./gradlew --no-daemon --max-workers=2 :app:testDebugUnitTest --tests '*EchoChromeTest' --tests '*EchoPagesTest' --tests '*EchoPairingLinksTest' --tests '*WebSignInTest' --tests '*EchoMediaNotificationTest' --tests '*EchoSystemMusicTest'
       - name: Test imports, listening rooms and device control
         working-directory: source
         run: >-
           ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest
           --tests '*EchoUpdatesTest' --tests '*UpdateLockTest' --tests '*UpdateCheckTest'
           --tests '*ExportedPlaylistsTest' --tests '*PlaylistImportMatchTest'
-          --tests '*RoomSessionTest' --tests '*ConnectSessionTest' --tests '*WebShareTest' --tests '*PairingExtrasTest' --tests '*EchoInternetPairingTest'
+          --tests '*RoomSessionTest' --tests '*ConnectSessionTest' --tests '*WebShareTest' --tests '*PairingExtrasTest' --tests '*EchoInternetPairingTest' --tests '*InternetSignInReceiverTest' --tests '*SessionPairingTest'
       - name: Name APK and record checksums
         run: |
           mkdir -p dist
-          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.4.1-android.apk
+          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.4.2-android.apk
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

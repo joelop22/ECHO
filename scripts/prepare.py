@@ -17,8 +17,8 @@ def change(path, old, new, count=-1):
         raise SystemExit(f'Patch no longer applies: {path}: {old[:70]}')
     p.write_text(s.replace(old,new,count),encoding='utf-8')
 change('app/build.gradle.kts','applicationId = "com.opentune"','applicationId = "com.joel.echo"')
-change('app/build.gradle.kts','versionCode = 48','versionCode = 7')
-change('app/build.gradle.kts','versionName = "1.2.0"','versionName = "0.4.1"')
+change('app/build.gradle.kts','versionCode = 48','versionCode = 8')
+change('app/build.gradle.kts','versionName = "1.2.0"','versionName = "0.4.2"')
 change('app/src/main/res/values/strings.xml','>NepTune<','>ECHO<')
 change('app/build.gradle.kts','    signingConfigs {','''    signingConfigs {
         getByName("debug") {
@@ -146,6 +146,8 @@ subprocess.run([sys.executable, str(HERE/'scripts/cross_network.py'), str(ROOT)]
 subprocess.run([sys.executable, str(HERE/'scripts/desktop_design.py'), str(ROOT)], check=True)
 
 subprocess.run([sys.executable, str(HERE/"scripts/qr_fix.py"), str(ROOT)], check=True)
+
+subprocess.run([sys.executable, str(HERE/"scripts/system_music.py"), str(ROOT)], check=True)
 
 if "--tv" in sys.argv:
     subprocess.run([sys.executable, str(HERE/"scripts/tv_design.py"), str(ROOT)], check=True)

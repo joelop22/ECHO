@@ -44,4 +44,20 @@ class InternetSignInReceiverTest {
         job.cancelAndJoin()
         assertEquals(2,hub.closed)
     }
+
+    @Test fun legacyInternetOfferUsesTheSameEncryptedExchange()=runBlocking {
+        val hub=Hub()
+        val receiver=InternetSignInReceiver(answerEveryMs=1,transport={hub.endpoint()})
+        val fields=String(PairingCrypto.decode(receiver.link.substringAfter('#'))).split('|')
+        // The old PC offer has a timestamp; keys, sealed extras and acknowledgement
+        // are the same wire protocol. No ECHO app release enters this exchange.
+        val legacy=PairingCrypto.encode("w1|${System.currentTimeMillis()+120_000}|${fields[2]}|youtube".toByteArray())
+        val offer=WebShareOffer.parse(legacy)
+        var calls=0
+        val accepted=async(start=CoroutineStart.UNDISPATCHED) { receiver.receive { cookie->assertEquals("SAPISID=old-pc",cookie);calls++;true } }
+        assertEquals(setOf("youtube"),WebShare.send(offer,PairingExtras(youtube="SAPISID=old-pc"),transport={hub.endpoint()}))
+        accepted.await()
+        assertEquals(1,calls)
+        assertEquals(2,hub.closed)
+    }
 }

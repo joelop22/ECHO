@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   tv:
+    if: ${{ !contains(github.event.head_commit.message, '[android-only]') }}
     env:
       ECHO_DEBUG_KEYSTORE: ${{ github.workspace }}/.echo-signing/debug.keystore
     runs-on: ubuntu-latest

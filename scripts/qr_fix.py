@@ -62,10 +62,10 @@ p=root/'app/src/main/java/com/opentune/ui/account/PairingDialogs.kt';s=p.read_te
             if (offer != null && synchronized(doneWeb) { offer.tag in doneWeb }) return true
             pendingWeb.value = offer
             problem.value = if (offer != null) null else when (parsed.exceptionOrNull()) {
-                is WebShareOffer.Expired -> "This code expired, or this older PC build has a different clock. Update ECHO on both devices to 0.4.1, then create a new code."
-                is WebShareOffer.ClockMismatch -> "The older PC code uses a different clock. Update ECHO on both devices to 0.4.1, then create a new code."
-                is WebShareOffer.Unsupported, is WebShareOffer.NoSupportedAccount -> "This sign-in code needs a newer ECHO app. Update ECHO on both devices, then create a new code."
-                else -> "The sign-in code could not be read. Make the whole QR visible on the PC and scan it again."
+                is WebShareOffer.Expired -> "This code expired. Create a fresh code on the computer or TV and scan it again. Matching ECHO app versions are not required."
+                is WebShareOffer.ClockMismatch -> "This older code uses a different clock. Check the date and time on the computer, then create a fresh code. Matching ECHO app versions are not required."
+                is WebShareOffer.Unsupported, is WebShareOffer.NoSupportedAccount -> "This code uses a sign-in protocol this phone cannot read. Update ECHO on this phone, then rescan. The other device does not need the same app version."
+                else -> "The sign-in code could not be read. Make the whole QR visible on the computer or TV and scan it again."
             }''';assert old in s;s=s.replace(old,new);p.write_text(s)
 p=root/'app/src/main/java/com/opentune/ui/account/WebSignIn.kt';s=p.read_text();s=s.replace('That code from the web player has run out or didn\'t scan whole. Make a new one there and scan it again.', 'This sign-in code expired. Create a new code on the computer, then scan it again.')
 p.write_text(s)

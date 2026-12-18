@@ -123,6 +123,7 @@ fun EchoPlaybackScreen(padding: PaddingValues, onBack: () -> Unit) {
     val playback by AppSettings.playback.collectAsState()
     var quality by remember { mutableStateOf<Boolean?>(null) }
     EchoPage("Playback", padding, onBack, "Control your listening preferences.") {
+        item { EchoSystemMusicOption() }
         item { EchoLine("Streaming quality", detail = "Quality when on Wi-Fi or unrestricted data.", onClick = { quality = true },
             trailing = { EchoPill(playback.wifiQuality.label) { quality = true } }) }
         item { EchoDivider() }
