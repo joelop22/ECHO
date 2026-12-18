@@ -51,7 +51,7 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
         dark=false
         if(night && settings.nightView=="Dark screen") { delay(30_000);dark=true }
     }
-    LaunchedEffect(dark) { runCatching { if(dark) black.requestFocus() else play.requestFocus() } }
+    LaunchedEffect(dark,pairing,timer) { if(!pairing && !timer) runCatching { if(dark) black.requestFocus() else play.requestFocus() } }
     LaunchedEffect(night,settings.nightView) { if(night && settings.nightView=="Lyrics") pane="Lyrics" }
     BackHandler(enabled=dark || pane!="Up next") { if(dark) {dark=false;lastInput=SystemClock.elapsedRealtime()} else pane="Up next" }
     if(pairing) { BackHandler { pairing=false };PairWithPhonePanel(nav.remote) {pairing=false};return }
@@ -152,6 +152,7 @@ private fun EchoTvUpNext(nav:TvNav) {
 
 @Composable
 internal fun EchoTvSleepScreen(onClose:()->Unit) {
+    EchoTvSceneFocus("sleep-timer")
     var selected by remember { mutableIntStateOf(30) }
     val state by SleepTimer.state.collectAsState()
     BackHandler(onBack=onClose)

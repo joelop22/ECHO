@@ -158,3 +158,12 @@ internal fun EchoTvOpening() {
         Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(18.dp)) { EchoTvBrand();Text("Your sound. Your space.",style=TvType.Meta,color=TvColors.TextDim) }
     }
 }
+
+/** A section changes inside one navigation destination; give its new controls remote focus. */
+@Composable
+internal fun EchoTvSceneFocus(scene:String) {
+    val memory=LocalPageMemory.current
+    LaunchedEffect(scene) {
+        memory?.let {it.focusKey=null;it.wantsFocus=true;it.arrivals++}
+    }
+}

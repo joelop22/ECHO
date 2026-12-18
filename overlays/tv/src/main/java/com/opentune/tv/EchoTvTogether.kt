@@ -29,8 +29,9 @@ internal fun EchoTvTogether(nav:TvNav) {
     var error by remember {mutableStateOf<String?>(null)}
     val name=account?.name ?: Together.savedName.ifBlank {"TV listener"}
     BackHandler(enabled=joining || invite) {joining=false;invite=false}
+    EchoTvSceneFocus("together:$joining:$invite:${room?.code?.raw}")
     val current=room
-    if(invite && current!=null) {EchoTvPhoneCode("Invite friends","Scan this code in ECHO to join the room. Keep this invitation private.",current.code.appLink,CodeState.Ready,{}, {invite=false});return}
+    if(invite && current!=null) {EchoTvPhoneCode("Invite friends","Scan this code in ECHO to join the room. Keep this invitation private.",current.code.appLink,CodeState.Ready,{}, {invite=false},expires=false);return}
     if(joining) {
         EchoTvSettingsPage("Join room","Your people. One soundtrack.",{joining=false}) {
             item {TvTextField(code,{code=it;error=null},"Room code",Modifier.safeSides(),editNow=true,entryFocus=true)}

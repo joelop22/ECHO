@@ -29,6 +29,7 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun EchoTvProfile(nav:TvNav) {
     var page by rememberSaveable {mutableStateOf("Profile")}
+    EchoTvSceneFocus("profile:$page")
     BackHandler(enabled=page!="Profile") {page="Profile"}
     when(page) {
         "Sign in" -> {EchoTvSignInPanel {page="Accounts"};return}
@@ -152,10 +153,12 @@ internal fun EchoTvDeviceList(modifier:Modifier=Modifier,onPair:()->Unit) {
 }
 
 @Composable
-internal fun EchoTvPhoneCode(title:String,message:String,link:String?,state:CodeState,onNewCode:()->Unit,onClose:()->Unit) {
+internal fun EchoTvPhoneCode(title:String,message:String,link:String?,state:CodeState,onNewCode:()->Unit,onClose:()->Unit,expires:Boolean=true) {
     BackHandler(onBack=onClose)
+    val first=remember {androidx.compose.ui.focus.FocusRequester()}
+    LaunchedEffect(state) {androidx.compose.runtime.withFrameNanos { };runCatching {first.requestFocus()}}
     var seconds by remember(link,state) {mutableIntStateOf(120)}
-    LaunchedEffect(link,state) {if(state==CodeState.Ready) while(seconds>0) {delay(1000);seconds--}}
+    LaunchedEffect(link,state) {if(expires && state==CodeState.Ready) while(seconds>0) {delay(1000);seconds--}}
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).safeSides().padding(vertical=14.dp)) {
         val side=minOf(266.dp,maxHeight-40.dp)
         Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(30.dp)) {
@@ -166,10 +169,10 @@ internal fun EchoTvPhoneCode(title:String,message:String,link:String?,state:Code
             EchoTvPanel(Modifier.weight(1f).fillMaxHeight()) {
                 Text(title,style=TvType.Headline,maxLines=2)
                 Text(message,Modifier.weight(1f),fontSize=16.sp,lineHeight=23.sp,color=TvColors.TextDim,maxLines=6,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                if(state==CodeState.Ready) Text("Code expires in ${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",fontSize=14.sp,color=TvColors.TextDim)
+                if(expires && state==CodeState.Ready) Text("Code expires in ${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",fontSize=14.sp,color=TvColors.TextDim)
                 Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    if(state==CodeState.Expired) TvPillButton("New code",onNewCode,primary=true,entryFocus=true)
-                    TvPillButton(if(state==CodeState.Done) "Done" else "Cancel",onClose,entryFocus=state!=CodeState.Expired,primary=state==CodeState.Done)
+                    if(state==CodeState.Expired) TvPillButton("New code",onNewCode,primary=true,entryFocus=true,focusRequester=first)
+                    TvPillButton(if(state==CodeState.Done) "Done" else "Cancel",onClose,entryFocus=state!=CodeState.Expired,primary=state==CodeState.Done,focusRequester=if(state!=CodeState.Expired) first else null)
                 }
             }
         }

@@ -48,6 +48,7 @@ internal fun EchoTvLibrary(nav:TvNav) {
     val saved by LibraryStore.savedLists.collectAsState()
     var filter by rememberSaveable { mutableStateOf("Playlists") }
     var adding by rememberSaveable { mutableStateOf(false) }
+    EchoTvSceneFocus("library:$adding")
     LaunchedEffect(signedIn) {if(signedIn) runCatching {MusicRepository.libraryPlaylists()}}
     if(adding) {EchoTvAddPlaylist(nav) {adding=false};return}
     val cards=mutableListOf<EchoLibraryCard>()
@@ -118,6 +119,7 @@ internal fun EchoTvAddPlaylist(nav:TvNav,onClose:()->Unit) {
     var explanation by rememberSaveable { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     var reading by remember { mutableStateOf(false) }
+    EchoTvSceneFocus("add-playlist:$create:$explanation")
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val progress by PlaylistImport.progress.collectAsState()
