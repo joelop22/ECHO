@@ -203,3 +203,15 @@ change(glass, '            TopEdgeFrost(Modifier.align(Alignment.TopCenter).page
 # Remove it even for upgraded installs with the old preference still enabled.
 change(app, '            if (chromeRoute && route != "liked" && route != "playlist/{id}" && route != "collection/{id}") com.opentune.ui.components.TopEdgeFrost(Modifier.align(Alignment.TopCenter))',
        '            // ECHO headers stay clear: safe insets, no page-wide fade overlay.')
+
+# Fully-open sheets must not retain the alpha-zero mini-player replica above controls.
+change('app/src/main/java/com/opentune/ui/components/PlayerSheet.kt',
+       '        if (miniBar != null) {', '        if (miniBar != null && p() < FACE_FROM) {')
+# Wall-clock animation: slow frames must not lengthen the opening artificially.
+opening = root/'app/src/main/java/com/opentune/ui/components/OpeningReveal.kt'
+s=opening.read_text();a=s.index('    var progress = 0f',s.index('private suspend fun runPhase('));b=s.index('\n}\n',a)
+s=s[:a]+'''    target.animateTo(1f, androidx.compose.animation.core.tween(ms, easing = easing)) {
+        onProgress(value)
+    }'''+s[b:]
+s=s.replace('private const val SETTLE_MS = 620','private const val SETTLE_MS = 100').replace('private const val HOLD_MS = 60L','private const val HOLD_MS = 0L').replace('private const val DIVE_MS = 900','private const val DIVE_MS = 240')
+opening.write_text(s)

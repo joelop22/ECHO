@@ -17,8 +17,8 @@ def change(path, old, new, count=-1):
         raise SystemExit(f'Patch no longer applies: {path}: {old[:70]}')
     p.write_text(s.replace(old,new,count),encoding='utf-8')
 change('app/build.gradle.kts','applicationId = "com.opentune"','applicationId = "com.joel.echo"')
-change('app/build.gradle.kts','versionCode = 48','versionCode = 10')
-change('app/build.gradle.kts','versionName = "1.2.0"','versionName = "0.4.4"')
+change('app/build.gradle.kts','versionCode = 48','versionCode = 11')
+change('app/build.gradle.kts','versionName = "1.2.0"','versionName = "0.5.0"')
 change('app/src/main/res/values/strings.xml','>NepTune<','>ECHO<')
 change('app/build.gradle.kts','    signingConfigs {','''    signingConfigs {
         getByName("debug") {

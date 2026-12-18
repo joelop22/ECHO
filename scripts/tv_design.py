@@ -116,3 +116,6 @@ s=s[:a]+s[a:b].replace('onNodeWithText("Sign in with your phone")','onNodeWithTe
 
 p=root/'tv/src/main/java/com/opentune/tv/TvSettings.kt';s=p.read_text();a=s.index('internal fun PhoneCodePanel(');b=s.index('private val QR_SIZE',a)
 s=s[:a]+s[a:b].replace('Modifier.fillMaxSize().safeSides().padding(bottom = TvSafe.Vertical)','Modifier.fillMaxSize().background(TvColors.Background).safeSides().padding(bottom = TvSafe.Vertical)')+s[b:];p.write_text(s)
+
+import subprocess
+subprocess.run([sys.executable, str(here/'scripts/tv_design_v5.py'), str(root)], check=True)

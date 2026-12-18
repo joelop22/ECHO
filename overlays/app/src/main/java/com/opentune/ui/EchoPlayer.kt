@@ -1,6 +1,8 @@
 package com.opentune.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -45,7 +47,8 @@ fun EchoPlayerLayout(state: PlayerUiState, position: () -> Long, buffered: () ->
     LaunchedEffect(Unit) { onVideoShown(false) }
     var controlsHeightPx by remember { mutableIntStateOf(0) }
     val bottom = with(LocalDensity.current) { controlsHeightPx.toDp() }
-    GlassPage(Modifier.fillMaxSize().background(Color.Black), overlay = {
+    // A modal player owns empty-space touches too; opacity alone does not block hit testing.
+    GlassPage(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures(onTap = {}) }, overlay = {
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { controlsHeightPx = it.height }.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(32.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
                 if (pane == "Cover") Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -93,7 +96,12 @@ fun EchoPlayerLayout(state: PlayerUiState, position: () -> Long, buffered: () ->
                 "Lyrics" -> LyricsView(state.lyrics, position, actions.seekTo, Modifier.weight(1f).fillMaxWidth(),
                     shareSong = state.song, playing = { state.isPlaying }, seeks = seeks)
                 else -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Artwork(state.song.thumbnailUrl, Modifier.size(minOf(maxWidth, maxHeight.coerceAtLeast(1.dp))).testTag("echo-player-artwork"), RoundedCornerShape(25.dp))
+                    EchoSwipeArtwork(state.song,
+                        previous = state.queue.getOrNull(state.currentIndex - 1),
+                        next = state.queue.getOrNull(state.upNext.firstOrNull() ?: (state.currentIndex + 1)),
+                        hasNext = state.hasNext, onPrevious = actions.previous, onNext = actions.next,
+                        reduceMotion = state.ui.reduceAnimation,
+                        modifier = Modifier.size(minOf(maxWidth, maxHeight.coerceAtLeast(1.dp))))
                 }
             }
         }

@@ -16,3 +16,10 @@ s=(r/'tv/src/main/java/com/opentune/tv/TvSettings.kt').read_text()
 assert 'EchoTvSignInPanel(onClose = ::close)' in s
 assert 'include(":tv")' in (r/'settings.gradle.kts').read_text()
 print('ECHO TV launcher, identity, navigation, footer and internet sign-in verified')
+root=(r/'tv/src/main/java/com/opentune/tv/TvRoot.kt').read_text()
+assert 'Dest.Together -> EchoTvTogether(nav)' in root
+assert 'LocalEchoTvNav provides nav' in root
+player=(r/'tv/src/main/java/com/opentune/tv/TvNowPlaying.kt').read_text()
+assert 'else EchoTvPlayerBody(nav, current)' in player
+assert 'EchoTvLibrary(nav)' in (r/'tv/src/main/java/com/opentune/tv/TvLibrary.kt').read_text()
+assert 'EchoTvProfile(nav)' in (r/'tv/src/main/java/com/opentune/tv/TvSettings.kt').read_text()

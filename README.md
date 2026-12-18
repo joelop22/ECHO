@@ -102,3 +102,13 @@ Removes the inherited page-wide top fade on phone and TV. Phone ECHO pages reser
 The TV capsule is centered on the screen independently of the brand and Profile button. Narrow TV windows use the E symbol without the wordmark to preserve room for navigation. The first page row reserves space for its focus outline; the search field and player no longer fade beneath an invisible mask. Album-card text gradients and the liquid-glass controls remain.
 
 Regression checks cover inset sharing, landscape cutouts, large phone text, TV navigation geometry at 960×540 and 720×405 dp, and the actual top of the TV search field. These layout fixes do not implement the separate TV redesign, night-mode, Spotify account or new pairing concepts.
+
+## 0.5.0 · ECHO TV design and phone cover gestures
+
+TV now routes to the ECHO black-glass design: Home with a contained artwork hero and a real Now Playing panel; Home/Search/Library/Together capsule; artwork cards with captions inside the cover; a library grid with playlist creation and Exportify file import; split collection and artist pages; and a single-dock full player with Lyrics, Queue, Play on and Night actions. Profile opens Appearance, Playback, Night mode, Accounts, Devices, Downloads/local music and About. Pairing and YouTube account pages share a responsive glass QR layout. Spotify's action imports playlist metadata and matches tracks through the existing importer; it is not a new Spotify streaming login.
+
+Night listening supports a dim player, lyrics and a black canvas after 30 seconds idle. A direction key wakes the black canvas without skipping a song. Preferences persist, and an optional 22:00–06:00 schedule uses the TV's local time. Sleep timer controls use the existing playback service's timer and fade. TV app dimming does not change the hardware panel backlight.
+
+On phone, the fully open player removes the invisible mini-player replica that could intercept gestures. The modal player blocks background touches, and its artwork handles horizontal card swipes: left skips once to the queued next track; right returns to the previous queue entry. The next-cover preview follows the player's upcoming-order indices. End-of-queue and cancelled gestures settle without changing playback, and reduced motion removes the sliding animation.
+
+The phone logo reveal is reduced to 340 ms, with no hold and normal elapsed-time animation instead of slow-frame stretching. The TV reveal is 180 ms, has no hold and runs once per process. These are animation budgets, not measured guarantees for OS/process cold-start time.
