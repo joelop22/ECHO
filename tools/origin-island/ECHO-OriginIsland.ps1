@@ -63,7 +63,7 @@ function Write-Setting([string]$Table, [string]$Key, [AllowNull()]$Value) {
 
 function Read-MusicList([string]$Raw, [string]$Kind) {
     if (-not $Raw.Trim().StartsWith('[') -or -not $Raw.Trim().EndsWith(']')) { throw 'This firmware uses an unrecognized music-list format. No settings were changed.' }
-    try { $entries = @($Raw | ConvertFrom-Json) } catch { throw 'The music list is not valid JSON. No settings were changed.' }
+    try { $parsed = ConvertFrom-Json -InputObject $Raw; $entries = @($parsed) } catch { throw 'The music list is not valid JSON. No settings were changed.' }
     if ($entries.Count -eq 0) { throw 'The music list is empty. Open Origin Player once, then check again. No replacement defaults will be created.' }
     foreach ($entry in $entries) {
         if ($Kind -eq 'strings') { $name = $entry; if ($entry -isnot [string]) { throw 'Unexpected music-list entry type.' } }

@@ -12,11 +12,13 @@ function Assert-Throws([scriptblock]$Work, [string]$Message) {
 
 $base = '["com.spotify.music","com.android.bbkmusic"]'
 $after = Add-EchoToList $base 'strings'
-$items = @($after | ConvertFrom-Json)
+$items = ConvertFrom-Json -InputObject $after
+$items = @($items)
 Assert-True ($items.Count -eq 3 -and $items[0] -ceq 'com.spotify.music' -and $items[1] -ceq 'com.android.bbkmusic' -and $items[2] -ceq 'com.joel.echo') 'append preserves Spotify, order and existing entries'
 Assert-True ($null -eq (Add-EchoToList $after 'strings')) 'repeated setup does not duplicate ECHO'
 $objectBefore = '[{"packageName":"com.spotify.music","appName":"User name","isCooperate":1,"custom":{"keep":7}}]'
-$objects = @( (Add-EchoToList $objectBefore 'objects') | ConvertFrom-Json )
+$objects = ConvertFrom-Json -InputObject (Add-EchoToList $objectBefore 'objects')
+$objects = @($objects)
 Assert-True ($objects.Count -eq 2 -and $objects[0].custom.keep -eq 7 -and $objects[0].isCooperate -eq 1) 'unknown metadata and dedicated Spotify integration survive'
 Assert-True ($objects[1].packageName -ceq 'com.joel.echo' -and $objects[1].showLockScreen -eq 1 -and $objects[1].isCooperate -eq 0) 'new app uses standard media controls'
 foreach ($invalid in @('', 'null', '[]', '{}', '[broken]', '["bad; shell"]', '[4]')) {
