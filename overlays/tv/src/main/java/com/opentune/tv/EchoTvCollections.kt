@@ -153,7 +153,7 @@ internal fun EchoTvAddPlaylist(nav:TvNav,onClose:()->Unit) {
                 Text(p.name,style=TvType.Title)
                 Text(if(p.finished) "${p.matched} matched · ${p.missed.size} unavailable" else "${p.done} of ${p.total} tracks checked",style=TvType.Body)
                 p.error?.let {Text(it,color=TvColors.Error)}
-                if(p.finished && p.playlistId!=null) TvPillButton("View playlist",{onClose();nav.open(Dest.Local(p.playlistId))},primary=true)
+                if(p.finished) p.playlistId?.let {id->TvPillButton("View playlist",{onClose();nav.open(Dest.Local(id))},primary=true)}
                 if(!p.finished) TvPillButton("Cancel import",PlaylistImport::cancel)
             }}}
             item {TvPillButton("Back",{if(explanation) explanation=false else onClose()},Modifier.safeSides())}

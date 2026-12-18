@@ -15,6 +15,7 @@ patch(p,'    Dest.Explore -> "Explore"','    Dest.Explore -> "Explore"\n    Dest
 patch(p,'CompositionLocalProvider(LocalPageMemory provides memory) { Page(nav, current) }','CompositionLocalProvider(LocalPageMemory provides memory, LocalEchoTvNav provides nav) { Page(nav, current) }')
 patch(p,'if(tab==Dest.Search) Icons.Rounded.Search else null','null')
 patch(p,'container = if (selected) TvColors.SurfaceHigh else Color.Transparent,','container = if (selected) TvColors.Accent else Color.Transparent,')
+patch(p,'focusedContainer = TvColors.SurfaceTop,','focusedContainer = if (selected) TvColors.AccentBright else TvColors.SurfaceTop,')
 patch(p,'val ink = if (lit || selected) TvColors.Text else TvColors.TextDim','val ink = if (selected) TvColors.OnAccent else if (lit) TvColors.Text else TvColors.TextDim')
 patch(p,'import androidx.compose.ui.semantics.Role','import androidx.compose.ui.semantics.contentDescription\nimport androidx.compose.ui.semantics.Role')
 patch(p,'.semantics { this.selected = selected },','.semantics { this.selected = selected; contentDescription = label },')
