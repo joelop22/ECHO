@@ -10,6 +10,9 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import com.opentune.ui.theme.AppIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,7 +22,7 @@ import kotlinx.coroutines.withContext
  * the manufacturer or asking for overlay/accessibility permissions. MediaSession
  * integration itself is automatic on every phone, including unknown future ROMs. */
 internal object EchoSystemMusic {
-    data class Surface(val title: String, val component: ComponentName)
+    data class Surface(val title: String, val component: ComponentName, val vivo: Boolean = false)
     private val markers = listOf("originisland", "atomicisland", "atomisland", "musiccapsule",
         "notificationcapsule", "supercapsule", "nowbar", "fluidcloud", "liveisland", "dynamicisland",
         "livealerts", "原子岛", "流体云", "实况窗")
@@ -42,6 +45,12 @@ internal object EchoSystemMusic {
     @Suppress("DEPRECATION")
     fun find(context: Context): Surface? {
         val pm = context.packageManager
+        val vivo = runCatching { pm.getApplicationInfo("com.vivo.musicwidgetmix", 0) }.getOrNull()
+        if (vivo != null && vivo.enabled && vivo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) {
+            val entry = pm.getLaunchIntentForPackage("com.vivo.musicwidgetmix")?.component
+                ?: Intent(Settings.ACTION_SETTINGS).resolveActivity(pm)
+            if (entry != null) return Surface("Origin Island setup", entry, vivo = true)
+        }
         val packages = listOfNotNull(Intent(Settings.ACTION_SETTINGS).resolveActivity(pm)?.packageName,
             "com.android.settings", "com.vivo.settings", "com.oplus.notification", "com.coloros.notification")
         return packages.distinct().asSequence().flatMap { pkg ->
@@ -65,12 +74,18 @@ internal fun EchoSystemMusicOption() {
     }
     surface?.let { target ->
         var unavailable by remember { mutableStateOf(false) }
+        var guide by remember { mutableStateOf(false) }
         Column {
             EchoLine(target.title, AppIcons.MusicNote,
                 if (unavailable) "Open your phone's system settings to enable music controls."
+                else if (target.vivo) "Choose ECHO in Origin Player's audio sources. Some firmware needs one-time computer setup."
                 else "Enable music in your phone's island settings. ECHO shares artwork, track details and playback controls.",
-                onClick = { unavailable = !EchoSystemMusic.open(context, target) })
+                onClick = { if (target.vivo) guide = true else unavailable = !EchoSystemMusic.open(context, target) })
             EchoDivider()
         }
+        if (guide) AlertDialog(onDismissRequest = { guide = false }, title = { Text("Origin Island setup") },
+            text = { Text("Open Origin Player and find Audio sources or All apps. Enable ECHO, play a song in ECHO, then return to the home screen.\n\nIf ECHO is missing from that list, this firmware controls which apps may appear. Use ECHO's one-time Windows setup to check and add it. Registration alone cannot confirm that the island is displaying.") },
+            confirmButton = { TextButton({ unavailable = !EchoSystemMusic.open(context, target); guide = false }) { Text("Open system settings") } },
+            dismissButton = { TextButton({ guide = false }) { Text("Done") } })
     }
 }
