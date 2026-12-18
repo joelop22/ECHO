@@ -1,0 +1,29 @@
+name: Check and package Origin Island setup
+on:
+  push:
+    branches: [main]
+    paths: ['tools/origin-island/**', '.github/workflows/origin-setup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test with Windows PowerShell 5.1
+        shell: powershell
+        run: ./tools/origin-island/Test-ECHO-OriginIsland.ps1
+      - name: Test with PowerShell 7
+        shell: pwsh
+        run: ./tools/origin-island/Test-ECHO-OriginIsland.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-OriginIsland-Setup
+          path: |
+            tools/origin-island/ECHO-OriginIsland.ps1
+            tools/origin-island/START-ECHO-OriginIsland.cmd
+            tools/origin-island/README.txt
+          if-no-files-found: error
+          retention-days: 30
