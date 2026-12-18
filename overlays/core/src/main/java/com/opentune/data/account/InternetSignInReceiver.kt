@@ -17,11 +17,13 @@ import kotlinx.serialization.json.*
 
 /** The TV's private half of the same internet handoff as ECHO desktop.
  * Only the public key enters the QR; only an approved phone session is adopted. */
-class InternetSignInReceiver(
+class InternetSignInReceiver internal constructor(
     private val lifetimeMs: Long = 120_000,
     private val answerEveryMs: Long = 250,
-    private val transport: (JsonObject) -> RoomTransport = { RelayPool(Together.RELAYS, it) },
+    private val transport: (JsonObject) -> RoomTransport,
 ) {
+    constructor() : this(transport = { RelayPool(Together.RELAYS, it) })
+
     private val mine = ShareCrypto.keyPair()
     private val publicKey = ShareCrypto.raw(mine.public as ECPublicKey)
     private val encodedKey = PairingCrypto.encode(publicKey)
