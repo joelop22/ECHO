@@ -85,3 +85,10 @@ p=root/'tv/src/test/java/com/opentune/tv/TvScreensTest.kt';s=p.read_text().repla
 a=s.index('    @Test fun homeOpensOnItsFirstCard');b=s.index('    @Test fun theStripShows',a);s=s[:a]+s[a:b].replace('onNodeWithText("Song 1")','onNodeWithText("Open featured")')+s[b:]
 a=s.index('    @Test fun upFromThePage');b=s.index('    @Test fun backPuts',a);s=s[:a]+s[a:b].replace('onNodeWithText("Song 1")','onNodeWithText("Open featured")')+s[b:];p.write_text(s)
 print('ECHO TV branding, black glass, capsule header, player footer and internet sign-in applied')
+
+p=root/'tv/src/test/java/com/opentune/tv/TvScreensPhase2aTest.kt'
+s=p.read_text();a=s.index('    @Test fun signInShowsACodeAndBackReturnsToTheRow()');b=s.index('    @Test fun theSignInCodeDrawn()',a)
+s=s[:a]+s[a:b].replace('onNodeWithText("Sign in with your phone")','onNodeWithText("Sign in to ECHO TV")')+s[b:];p.write_text(s)
+
+p=root/'tv/src/main/java/com/opentune/tv/TvSettings.kt';s=p.read_text();a=s.index('internal fun PhoneCodePanel(');b=s.index('private val QR_SIZE',a)
+s=s[:a]+s[a:b].replace('Modifier.fillMaxSize().safeSides().padding(bottom = TvSafe.Vertical)','Modifier.fillMaxSize().background(TvColors.Background).safeSides().padding(bottom = TvSafe.Vertical)')+s[b:];p.write_text(s)

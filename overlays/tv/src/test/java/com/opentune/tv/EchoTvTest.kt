@@ -59,9 +59,9 @@ class EchoTvTest {
         assertTrue(opened)
     }
     @Test fun settingsAndTvLauncherIdentityAreEcho() {
-        compose.setContent { TvTheme { SettingsScreen(nav) } }
+        compose.setContent { TvTheme { Box(Modifier.fillMaxSize().background(TvColors.Background)) { SettingsScreen(nav) } } }
         compose.onNodeWithText("Profile & settings").assertExists()
-        compose.onNodeWithText("Sign in with your phone").assertExists()
+        compose.onNodeWithText("Use your phone to bring your YouTube Music account here").assertExists()
         save("echo-tv-profile")
     }
     @Test fun tvCodeIsReadableByTheReleasedPhoneProtocol() {
