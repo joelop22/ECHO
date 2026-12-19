@@ -61,21 +61,25 @@ internal fun EchoTvLibrary(nav:TvNav) {
         cards+=EchoLibraryCard("saved:${p.browseId}",p.title,p.subtitle,p.thumbnailUrl) {if(filter=="Artists") nav.open(Dest.Artist(p.browseId,p.title)) else nav.open(Dest.Collection(p.browseId,p.title,p.thumbnailUrl))}
     }
     BoxWithConstraints(Modifier.fillMaxSize().testTag("echo-tv-library")) {
-        val columns=if(maxWidth<800.dp) 3 else 4
+        val columns=if(maxWidth<680.dp) 2 else 3
         TvPage(spacing=18.dp) {
             item {Row(Modifier.safeSides().fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                Text("Your library",style=TvType.Headline)
+                Text("Your music",style=TvType.Headline)
                 TvPillButton("Add playlist",{adding=true},icon=Icons.Rounded.Add,modifier=Modifier.height(40.dp))
             }}
-            item {Row(Modifier.safeSides(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {listOf("Playlists","Albums","Artists").forEach {label->TvPillButton(label,{filter=label},primary=filter==label,modifier=Modifier.height(38.dp))}}}
+            item {Row(Modifier.safeSides(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {listOf("Playlists","Albums","Artists").forEach {label->TvSurface({filter=label},Modifier.height(38.dp).width(100.dp),container=Color.Transparent,shape=TvShapes.Small) {_ -> Column(Modifier.align(Alignment.Center),horizontalAlignment=Alignment.CenterHorizontally) {Text(label,fontSize=16.sp,color=if(filter==label) Color.White else TvColors.TextDim);Spacer(Modifier.height(8.dp));Box(Modifier.width(36.dp).height(2.dp).background(if(filter==label) Color.White else Color.Transparent))}}}}}
             itemsIndexed(cards.chunked(columns),key={i,_->"grid:$filter:$i"}) {row,chunk->
                 Row(Modifier.safeSides().fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                     chunk.forEachIndexed {i,c->
-                        TvSurface(c.open,Modifier.weight(1f).height(148.dp),shape=TvShapes.Card,focusKey=c.key,entryFocus=row==0&&i==0) {_ ->
-                            Cover(c.art,Modifier.matchParentSize(),TvShapes.Card)
-                            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=.95f)))))
-                            if(c.key=="liked") Icon(Icons.Rounded.Favorite,null,Modifier.align(Alignment.TopStart).padding(15.dp).size(28.dp))
-                            Column(Modifier.align(Alignment.BottomStart).padding(15.dp)) {Text(c.title,fontSize=17.sp,maxLines=2,overflow=TextOverflow.Ellipsis);Text(c.subtitle,fontSize=12.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis)}
+                        TvSurface(c.open,Modifier.weight(1f).height(174.dp),shape=TvShapes.Small,container=Color.Transparent,focusKey=c.key,entryFocus=row==0&&i==0) {_ ->
+                            Column(Modifier.fillMaxSize().padding(4.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                Box(Modifier.fillMaxWidth().weight(1f)) {
+                                    Cover(c.art,Modifier.matchParentSize(),TvShapes.Small)
+                                    if(c.key=="liked") Icon(Icons.Rounded.Favorite,null,Modifier.align(Alignment.Center).size(30.dp))
+                                }
+                                Text(c.title,fontSize=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                Text(c.subtitle,fontSize=12.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis)
+                            }
                         }
                     }
                     repeat(columns-chunk.size) {Spacer(Modifier.weight(1f))}
@@ -92,7 +96,7 @@ internal fun EchoTvSongListPage(nav:TvNav,title:String,subtitle:String?,songs:Li
     val playing by nav.player.currentSong.collectAsState()
     val memory=LocalPageMemory.current
     Row(Modifier.fillMaxSize().safeSides().padding(top=8.dp,bottom=10.dp).testTag("echo-tv-collection"),horizontalArrangement=Arrangement.spacedBy(26.dp)) {
-        Column(Modifier.width(244.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.width(210.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Cover(art,Modifier.size(154.dp),if(round) TvShapes.Round else TvShapes.Card,px=TvArt.Large)
             if(kind!=null) Text(kind.uppercase(),fontSize=11.sp,letterSpacing=1.7.sp,color=TvColors.TextDim)
             Text(title,style=TvType.Headline,maxLines=3,overflow=TextOverflow.Ellipsis)

@@ -163,3 +163,6 @@ for module in ('app', 'core', 'tv'):
 subprocess.run([sys.executable, str(HERE/"scripts/ecosystem.py"), str(ROOT)], check=True)
 
 subprocess.run([sys.executable, str(HERE/"scripts/mobile_v6.py"), str(ROOT)], check=True)
+
+if "--tv" in sys.argv:
+    subprocess.run([sys.executable, str(HERE/"scripts/tv_cinema.py"), str(ROOT)], check=True)

@@ -18,133 +18,104 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.opentune.data.account.AccountStore
+import com.opentune.data.MusicRepository
 import com.opentune.data.model.ShelfItem
-import kotlinx.coroutines.delay
+import com.opentune.data.library.LibraryStore
+import com.opentune.data.library.SavedList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
-internal val LocalEchoTvNav = staticCompositionLocalOf<TvNav?> { null }
+internal val LocalEchoTvNav=staticCompositionLocalOf<TvNav?> {null}
 
-/** A still glass material: silver rim, deep film and curved highlights; no animated wallpaper. */
+/** Quiet surfaces, with the original glass options retained as restrained finishes. */
 @Composable
-internal fun Modifier.echoTvGlass(shape: Shape = TvShapes.Card): Modifier {
-    val appearance by EchoTvPreferences.state.collectAsState()
-    val film = when (appearance.glass) {
-        "Minimal" -> listOf(Color(0xFF191B1D), Color(0xFF111315))
-        "Frosted" -> listOf(Color(0xFF343B3D), Color(0xFF202629), Color(0xFF282F31))
-        else -> listOf(Color(0xFF41494C), Color(0xFF171D20), Color(0xFF0E1316), Color(0xFF303D40))
+internal fun Modifier.echoTvGlass(shape:Shape=TvShapes.Card):Modifier {
+    val p by EchoTvPreferences.state.collectAsState()
+    val colors=when(p.glass) {
+        "Liquid"->listOf(Color(0xFF20272B),Color(0xFF141A1E),Color(0xFF1B2227))
+        "Frosted"->listOf(Color(0xFF242A2F),Color(0xFF1A2024))
+        else->listOf(Color(0xFF171D21),Color(0xFF13181C))
     }
-    return clip(shape).background(Brush.linearGradient(film), shape)
-        .background(Brush.radialGradient(listOf(Color.White.copy(alpha=if(appearance.glass=="Minimal") .025f else .14f), Color.Transparent), center=Offset(30f,0f), radius=540f), shape)
-        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha=.58f),Color.White.copy(alpha=.06f),Color.White.copy(alpha=.14f),Color.White.copy(alpha=.38f))), shape)
+    return clip(shape).background(Brush.linearGradient(colors),shape).border(.6.dp,Color.White.copy(alpha=.12f),shape)
 }
-
 @Composable
-internal fun EchoTvBrand(modifier: Modifier = Modifier, showWordmark: Boolean = true) {
-    Row(modifier, verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-        Canvas(Modifier.size(24.dp)) {
-            val h=size.height/9
-            for(i in 0..2) drawRoundRect(Color(0xFFF2F5F5), topLeft=Offset(0f,size.height*(.22f+i*.24f)), size=androidx.compose.ui.geometry.Size(size.width*if(i==1) .66f else 1f,h),cornerRadius=androidx.compose.ui.geometry.CornerRadius(h/2))
-        }
-        if(showWordmark) Text("E C H O",fontSize=15.sp,color=TvColors.Text)
+internal fun EchoTvBrand(modifier:Modifier=Modifier,showWordmark:Boolean=true) {
+    Row(modifier,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+        Canvas(Modifier.size(22.dp)) {val h=size.height/10;for(i in 0..2) drawRoundRect(Color.White,topLeft=Offset(0f,size.height*(.22f+i*.24f)),size=androidx.compose.ui.geometry.Size(size.width*if(i==1) .66f else 1f,h),cornerRadius=androidx.compose.ui.geometry.CornerRadius(h/2))}
+        if(showWordmark) Text("E C H O",fontSize=13.sp,color=TvColors.Text,maxLines=1)
     }
 }
-
 @Composable
-internal fun EchoTvPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.echoTvGlass(RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
+internal fun EchoTvPanel(modifier:Modifier=Modifier,content:@Composable ColumnScope.()->Unit) {
+    Column(modifier.echoTvGlass(RoundedCornerShape(12.dp)).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
 }
-
 @Composable
-internal fun EchoTvHero(item: ShelfItem?, onOpen: () -> Unit) {
+internal fun EchoTvHero(item:ShelfItem?,onOpen:()->Unit) {
     val nav=LocalEchoTvNav.current
-    val account by AccountStore.account.collectAsState()
-    val hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-    val greeting=when { hour<12 -> "Good morning";hour<17 -> "Good afternoon";else -> "Good evening" }
-    Column(Modifier.safeSides(),verticalArrangement=Arrangement.spacedBy(16.dp)) {
-        Text("$greeting, ${account?.name?.substringBefore(' ')?.takeIf { it.isNotBlank() } ?: "your space"}.",style=TvType.Headline)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(20.dp)) {
-            val shape=RoundedCornerShape(topStart=48.dp,topEnd=20.dp,bottomEnd=32.dp,bottomStart=20.dp)
-            Box(Modifier.weight(1f).height(174.dp).clip(shape).echoTvGlass(shape).testTag("echo-tv-feature")) {
-                if(item?.thumbnailUrl!=null) Cover(item.thumbnailUrl,Modifier.matchParentSize(),shape,px=TvArt.Large)
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=.9f)))))
-                Column(Modifier.align(Alignment.BottomStart).padding(22.dp).fillMaxWidth(.78f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Text(if(item==null) "YOUR SOUND. YOUR SPACE." else "MADE FOR YOUR MOMENT",fontSize=10.sp,letterSpacing=2.sp,color=TvColors.TextDim)
-                    Text(item?.title ?: "Welcome to ECHO",style=TvType.Title,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    Text(item?.subtitle?.ifBlank { null } ?: "Make room for the music you love.",fontSize=14.sp,maxLines=1,color=TvColors.TextDim,overflow=TextOverflow.Ellipsis)
-                }
-                TvPillButton(if(item==null) "Get started" else "Open featured",onOpen,Modifier.align(Alignment.TopEnd).padding(12.dp).height(36.dp),primary=true,icon=Icons.Rounded.PlayArrow,entryFocus=true,focusKey="echo:featured")
-            }
-            EchoTvPanel(Modifier.width(176.dp).height(174.dp)) {
-                Text("NOW PLAYING",fontSize=10.sp,letterSpacing=1.6.sp,color=TvColors.TextDim)
-                val song=nav?.player?.currentSong?.collectAsState()?.value
-                if(song!=null) {
-                    Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Cover(song.thumbnailUrl,Modifier.size(54.dp),TvShapes.Small)
-                        Column(Modifier.weight(1f)) { Text(song.title,fontSize=16.sp,maxLines=2,overflow=TextOverflow.Ellipsis);Text(song.artist,fontSize=12.sp,color=TvColors.TextDim,maxLines=1) }
+    val scope=rememberCoroutineScope()
+    val saved by LibraryStore.savedLists.collectAsState()
+    var loading by remember(item?.browseId) {mutableStateOf(false)}
+    var error by remember(item?.browseId) {mutableStateOf<String?>(null)}
+    val isSaved=item?.browseId?.let {id->saved.any {it.browseId==id}}==true
+    Row(Modifier.safeSides().fillMaxWidth().heightIn(min=205.dp).testTag("echo-tv-feature"),horizontalArrangement=Arrangement.spacedBy(24.dp),verticalAlignment=Alignment.CenterVertically) {
+        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Text(if(item==null) "YOUR SOUND. YOUR SPACE." else "YOUR EVENING MIX",fontSize=10.sp,letterSpacing=2.sp,color=TvColors.TextDim)
+            Text(item?.title ?: "Welcome to ECHO",style=TvType.Display,maxLines=2,overflow=TextOverflow.Ellipsis)
+            Text(item?.subtitle?.ifBlank {null} ?: "Make room for the music you love.",fontSize=15.sp,color=TvColors.TextDim,maxLines=2,overflow=TextOverflow.Ellipsis)
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                TvPillButton(if(item==null) "Get started" else if(loading) "Loading…" else "Play mix",{
+                    if(nav==null || item==null) onOpen()
+                    else if(!loading) scope.launch {
+                        loading=true;error=null
+                        try {
+                            val id=item.browseId
+                            if(id!=null) {val collection=MusicRepository.collection(id);if(collection.songs.isEmpty()) onOpen() else nav.playList(collection.songs,0,collection.title)}
+                            else item.videoId?.let {nav.play(item.asSong(),"Home")}
+                        } catch(e:CancellationException) {throw e} catch(_:Exception) {error="Could not start this mix. Try again."} finally {loading=false}
                     }
-                    TvPillButton("Open player",{nav?.open(Dest.NowPlaying)},Modifier.height(36.dp),icon=Icons.Rounded.PlayArrow)
-                } else {
-                    Text("A little space.\nA bigger sound.",style=TvType.ItemTitle)
-                    Text("Choose a song to start listening.",fontSize=13.sp,color=TvColors.TextDim)
+                },primary=true,icon=Icons.Rounded.PlayArrow,entryFocus=true,focusKey="echo:featured")
+                item?.browseId?.let {id->TvPillButton(if(isSaved) "Saved" else "Save",{LibraryStore.setSaved(SavedList(id,item.title,item.subtitle,item.thumbnailUrl),!isSaved)})}
+            }
+            error?.let {Text(it,fontSize=12.sp,color=TvColors.Error)}
+        }
+        TvSurface(onOpen,Modifier.weight(1.15f).height(190.dp),container=Color.Transparent,shape=TvShapes.Card,focusKey="echo:hero-art") {_ ->Cover(item?.thumbnailUrl,Modifier.matchParentSize(),TvShapes.Card,px=TvArt.Large)}
+    }
+}
+@Composable
+internal fun EchoTvMiniPlayer(nav:TvNav) {
+    val song by nav.player.currentSong.collectAsState();val playing by nav.player.isPlaying.collectAsState()
+    val current=song ?: return
+    Column(Modifier.fillMaxWidth().padding(start=TvSafe.Horizontal,end=TvSafe.Horizontal,bottom=12.dp).testTag("echo-tv-mini-player")) {
+        androidx.compose.material3.HorizontalDivider(color=Color.White.copy(alpha=.16f))
+        Row(Modifier.fillMaxWidth().height(43.dp).padding(top=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            TvSurface({nav.open(Dest.NowPlaying)},Modifier.weight(1f).height(36.dp),shape=TvShapes.Small,container=Color.Transparent,focusKey="echo:mini") {_ ->
+                Row(Modifier.fillMaxSize().padding(3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Cover(current.thumbnailUrl,Modifier.size(31.dp),TvShapes.Small,px=TvArt.Small)
+                    Text(current.title,fontSize=14.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    Text("/ ${current.artist}",fontSize=12.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
             }
+            TvIconButton(Icons.Rounded.SkipPrevious,"Previous track",nav.player::skipPrevious,size=30.dp)
+            TvIconButton(if(playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,if(playing) "Pause" else "Play",nav.player::togglePlayPause,size=32.dp)
+            TvIconButton(Icons.Rounded.SkipNext,"Next track",nav.player::skipNext,size=30.dp)
         }
     }
 }
-
-@Composable
-internal fun EchoTvMiniPlayer(nav: TvNav) {
-    val song by nav.player.currentSong.collectAsState()
-    val playing by nav.player.isPlaying.collectAsState()
-    val current=song ?: return
-    Row(Modifier.fillMaxWidth().padding(start=TvSafe.Horizontal,end=TvSafe.Horizontal,top=10.dp,bottom=TvSafe.Vertical).echoTvGlass(TvShapes.Pill).padding(horizontal=14.dp,vertical=7.dp).testTag("echo-tv-mini-player"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-        TvSurface(onClick={nav.open(Dest.NowPlaying)},modifier=Modifier.weight(.85f),shape=TvShapes.Pill,container=Color.Transparent,focusKey="echo:mini") { _ ->
-            Row(Modifier.padding(3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Cover(current.thumbnailUrl,Modifier.size(40.dp),TvShapes.Small,px=TvArt.Small)
-                Column(Modifier.weight(1f)) { Text(current.title,fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Text(current.artist,fontSize=12.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis) }
-            }
-        }
-        val position by nav.player.position.collectAsState()
-        val duration by nav.player.durationMs.collectAsState()
-        Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text(clock(position),fontSize=11.sp,color=TvColors.TextDim)
-            Canvas(Modifier.weight(1f).height(18.dp)) {
-                val y=size.height/2;val progress=if(duration>0) (position.toFloat()/duration).coerceIn(0f,1f) else 0f
-                drawLine(Color.White.copy(alpha=.2f),Offset(0f,y),Offset(size.width,y),3.dp.toPx(),androidx.compose.ui.graphics.StrokeCap.Round)
-                drawLine(Color.White,Offset(0f,y),Offset(size.width*progress,y),3.dp.toPx(),androidx.compose.ui.graphics.StrokeCap.Round)
-                drawCircle(Color.White,3.dp.toPx(),Offset(size.width*progress,y))
-            }
-            Text(clock(duration),fontSize=11.sp,color=TvColors.TextDim)
-        }
-        TvIconButton(Icons.Rounded.SkipPrevious,"Previous track",nav.player::skipPrevious,size=36.dp)
-        TvIconButton(if(playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,if(playing) "Pause" else "Play",nav.player::togglePlayPause,primary=true,size=42.dp)
-        TvIconButton(Icons.Rounded.SkipNext,"Next track",nav.player::skipNext,size=36.dp)
-    }
-}
-
 @Composable
 internal fun EchoTvCoverCard(title:String,subtitle:String?,imageUrl:String?,onClick:()->Unit,modifier:Modifier,kind:TvCardKind,focusKey:String?,entryFocus:Boolean,onLongClick:(()->Unit)?,onFocused:()->Unit) {
     val focus=rememberTvFocus(focusKey,entryFocus)
-    val round=kind==TvCardKind.Round
     Column(modifier.width(kind.width).tvFocusTarget(focus,onClick,onLongClick,onFocused=onFocused)) {
-        Box(Modifier.size(kind.width,kind.coverHeight).tvFocusRing(focus.focused,kind.shape).clip(kind.shape).echoTvGlass(kind.shape)) {
-            Cover(imageUrl,Modifier.matchParentSize(),kind.shape)
-            if(!round) {
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=.9f)))))
-                Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                    Text(title,fontSize=15.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
-                    if(!subtitle.isNullOrBlank()) Text(subtitle,fontSize=11.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis)
-                }
-            }
-        }
-        if(round) { Spacer(Modifier.height(10.dp));Text(title,fontSize=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis) }
+        Box(Modifier.size(kind.width,kind.coverHeight).tvFocusRing(focus.focused,kind.shape).clip(kind.shape)) {Cover(imageUrl,Modifier.matchParentSize(),kind.shape)}
+        Spacer(Modifier.height(8.dp))
+        Text(title,fontSize=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+        if(!subtitle.isNullOrBlank()) Text(subtitle,fontSize=12.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
-
 private object EchoTvLaunch { var played=false }
 
 /** Brief, non-blocking ECHO opening reveal. */

@@ -1,0 +1,56 @@
+"""ECHO Cinema: sidebar navigation, editorial type, restrained surfaces and immersive night pages."""
+from pathlib import Path
+import sys
+r=Path(sys.argv[1])
+def patch(p,a,b):
+ f=r/p;s=f.read_text()
+ if a not in s:raise SystemExit(f'Cinema patch missing {p}: {a[:65]}')
+ f.write_text(s.replace(a,b,1))
+def tv(n):return 'tv/src/main/java/com/opentune/tv/'+n+'.kt'
+p=tv('TvRoot')
+patch(p,'import androidx.compose.foundation.layout.fillMaxWidth','import androidx.compose.foundation.layout.fillMaxWidth\nimport androidx.compose.foundation.layout.fillMaxHeight')
+patch(p,'    data object Settings : Dest','    data object Settings : Dest\n    data class Personal(val section:String) : Dest\n    data object Night : Dest')
+patch(p,'    KeepAwake(player, onPlayer = current == Dest.NowPlaying)','    KeepAwake(player, onPlayer = current == Dest.NowPlaying || current == Dest.Night)\n    EchoNightSchedule(nav)')
+patch(p,'    val memory = nav.memoryAt(stack.lastIndex)\n    Box(Modifier.fillMaxSize().background(TvColors.Background)', '    val memory = nav.memoryAt(stack.lastIndex)\n    val railFocus=remember {CinemaRailFocus()}\n    val immersive=current==Dest.NowPlaying || current==Dest.Night\n    Box(Modifier.fillMaxSize().cinemaBackground()')
+patch(p,'            if (current != Dest.NowPlaying) TopBar(nav, current, onBarFocused = { memory.wantsFocus = false })\n            key(memory.id) {', '''            Row(Modifier.weight(1f).fillMaxWidth()) {
+            if(!immersive) EchoCinemaRail(nav,current,railFocus) {memory.wantsFocus=false}
+            key(memory.id) {''')
+patch(p,'                    Modifier.weight(1f).fillMaxWidth()','                    Modifier.weight(1f).fillMaxHeight()\n                        .focusProperties {onExit={if(requestedFocusDirection==FocusDirection.Left && !immersive) railFocus.selectedFocus()}}')
+patch(p,'            if (current != Dest.NowPlaying) EchoTvMiniPlayer(nav)', '            }\n            if (!immersive) EchoTvMiniPlayer(nav)')
+patch(p,'        Dest.Settings -> SettingsScreen(nav)','        Dest.Settings -> SettingsScreen(nav)\n        is Dest.Personal -> EchoTvProfile(nav,dest.section)\n        Dest.Night -> EchoTvNightDisplay(nav)')
+# Both body and navigation use the same quiet palette. Headers alone have serif typography.
+p=tv('TvTheme')
+patch(p,'import androidx.compose.ui.text.font.FontWeight','import androidx.compose.ui.text.font.FontWeight\nimport androidx.compose.ui.text.font.FontFamily')
+for a,b in [('Color(0xFF000000)','Color(0xFF080A0C)'),('Color(0xFF171D1F)','Color(0xFF14181B)'),('Color(0xFF303A3D)','Color(0xFF20262A)'),('Color(0xFF465154)','Color(0xFF30373C)'),('RoundedCornerShape(20.dp)','RoundedCornerShape(12.dp)'),('val Pill: Shape = CircleShape','val Pill: Shape = RoundedCornerShape(9.dp)'),('val CardSquare = 156.dp','val CardSquare = 136.dp')]:patch(p,a,b)
+for a in ['val Display = TextStyle(','val Headline = TextStyle(','val Title = TextStyle(']:patch(p,a,a+'fontFamily = FontFamily.Serif, ')
+# Smaller editorial controls in the content area; navigation keeps a readable fixed target.
+p=tv('TvKit')
+patch(p,'modifier = modifier.height(TvSizes.Button),','modifier = modifier.height(42.dp),')
+patch(p,'start = if (icon != null) 22.dp else 28.dp, end = 28.dp','start = if (icon != null) 14.dp else 18.dp, end = 18.dp')
+patch(p,'Text(label, style = TvType.Label, color = ink, maxLines = 1)','Text(label, style = TvType.Label.copy(fontSize=16.sp), color = ink, maxLines = 1)')
+patch(p,'import androidx.compose.ui.unit.dp','import androidx.compose.ui.unit.dp\nimport androidx.compose.ui.unit.sp')
+# Root gradient now supplies page colour; keep the night black canvas untouched.
+p=tv('EchoTvProfile')
+patch(p,'internal fun EchoTvProfile(nav:TvNav) {','internal fun EchoTvProfile(nav:TvNav,initialPage:String="Profile") {')
+patch(p,'var page by rememberSaveable {mutableStateOf("Profile")}','''var page by rememberSaveable(initialPage) {mutableStateOf(initialPage)}
+    val back:()->Unit={if(page!=initialPage) page=initialPage else if(!nav.back()) nav.goTab(Dest.Home)}''')
+patch(p,'    BackHandler(enabled=page!="Profile") {page="Profile"}','    BackHandler(enabled=page!=initialPage) {back()}')
+f=r/p;s=f.read_text().replace('{page="Profile"}', '{back()}').replace('"Night mode" -> {EchoTvNightSettings {back()};return}','"Night mode" -> {EchoTvNightSettings(nav) {back()};return}')
+s=s.replace('    when(page) {','    when(page) {\n        "Settings" -> {EchoCinemaSettings(nav,back) {page=it};return}',1)
+s=s.replace('EchoTvPanel(Modifier.width(250.dp).fillMaxHeight()) {','Column(Modifier.width(220.dp).fillMaxHeight().padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {')
+s=s.replace('BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)', 'BoxWithConstraints(Modifier.fillMaxSize().cinemaBackground()')
+s=s.replace('Pure black background · Artwork stays inside covers','Subtle graphite gradient · Artwork stays inside covers')
+f.write_text(s)
+# Night settings' implementation is supplied by the dedicated night component.
+s=f.read_text();a=s.index('@Composable\ninternal fun EchoTvNightSettings(');b=s.index('\n@Composable\ninternal fun EchoTvPlaybackScreen',a);s=s[:a]+s[b:];f.write_text(s)
+# This title is a display headline; preserve song-row and navigation sans serif text.
+p=tv('TvBrowse');patch(p,'    TvPage {\n        when (canvas)', '    TvPage(title="Explore",subtitle="Find your next favourite.") {\n        when (canvas)')
+print('ECHO Cinema sidebar, serif display type and graphite canvas applied')
+p=tv('EchoTvProfile')
+patch(p,'        item {TvToggleRow("Reduce motion"', '''        item {Column(Modifier.safeSides()) {
+            Text("Background gradient",style=TvType.ItemTitle)
+            EchoCinemaSlider(prefs.gradient.toFloat(),0f..100f,"Background gradient") {v->EchoTvPreferences.update {it.copy(gradient=v.toInt())}}
+        }}
+        item {TvToggleRow("Reduce motion"''')
+import subprocess
+subprocess.run([sys.executable,str(Path(__file__).with_name('tv_cinema_tests.py')),str(r)],check=True)

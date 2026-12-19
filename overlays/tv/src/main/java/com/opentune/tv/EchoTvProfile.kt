@@ -146,7 +146,7 @@ private fun EchoTvAccountScreen(onBack:()->Unit,onSignIn:()->Unit,onImport:()->U
 }
 
 @Composable
-internal fun EchoTvDeviceList(modifier:Modifier=Modifier,remote:TvRemote?=null,onPair:()->Unit) {
+internal fun EchoTvDeviceList(modifier:Modifier=Modifier,remote:TvRemote?=null,entry:androidx.compose.ui.focus.FocusRequester?=null,onPair:()->Unit) {
     val view by Connect.view.collectAsState()
     val enabled by Connect.enabled.collectAsState()
     val automatic by Connect.accountSync.collectAsState()
@@ -158,7 +158,7 @@ internal fun EchoTvDeviceList(modifier:Modifier=Modifier,remote:TvRemote?=null,o
         item {Text(account?.name?.let {"Devices for $it"} ?: "Your account's devices",fontSize=17.sp)}
         item {Text(status,fontSize=13.sp,color=TvColors.TextDim)}
         if(view?.relays==0) item {Text("Connecting to the device network…",fontSize=13.sp,color=TvColors.TextDim)}
-        item {TvRowButton("Refresh devices",{Connect.setEnabled(true);Connect.syncAccount()},icon=Icons.Rounded.Refresh,entryFocus=true,focusKey="device:refresh",subtitle="Same YouTube Music profile · no pairing needed")}
+        item {TvRowButton("Refresh devices",{Connect.setEnabled(true);Connect.syncAccount()},icon=Icons.Rounded.Refresh,entryFocus=true,focusKey="device:refresh",focusRequester=entry,subtitle="Same YouTube Music profile · no pairing needed")}
         item {TvRowButton("This TV",{Connect.transferTo(Connect.myId)},icon=Icons.Rounded.Tv,value=if(view?.activeId==null || view?.activeId==view?.myId) "Playing here" else null)}
         items(view?.devices.orEmpty(),key={it.id}) {device->TvRowButton(device.name,{Connect.transferTo(device.id)},subtitle=doing(device),icon=formIcon(device.form),value=if(view?.activeId==device.id) "Playing here" else null)}
         if(view?.devices.isNullOrEmpty()) item {Text("Open ECHO on another device signed into the same YouTube Music profile. Devices can use different networks.",fontSize=13.sp,color=TvColors.TextDim)}
