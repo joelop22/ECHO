@@ -75,7 +75,7 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
                             val words by p.words.collectAsState();val position by p.position.collectAsState();val duration by p.durationMs.collectAsState()
                             Row(Modifier.align(Alignment.TopStart),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                                 Cover(song.thumbnailUrl,Modifier.size(40.dp),TvShapes.Small)
-                                Column {Text(song.title,fontSize=14.sp);Text(song.artist,fontSize=12.sp,color=TvColors.TextDim)}
+                                Column {Text(song.title,fontSize=14.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Text(song.artist,fontSize=12.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis)}
                             }
                             EchoCinemaLyrics(words,position,duration,Modifier.align(Alignment.Center).fillMaxWidth(.88f))
                         }

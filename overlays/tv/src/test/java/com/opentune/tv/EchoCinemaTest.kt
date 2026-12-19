@@ -124,6 +124,8 @@ class EchoCinemaTest {
         compose.runOnIdle {assertEquals(Dest.Night,nav.current)}
         compose.onNodeWithTag("echo-night-artwork").assertIsDisplayed()
         compose.onNodeWithTag("echo-tv-navigation").assertDoesNotExist()
+        compose.runOnIdle {nav.back()}
+        compose.onNodeWithText("Start night mode").assertIsFocused()
     }
     @Test fun directionKeyLeavesNightWithoutSkippingTheSong() {
         playing();EchoTvPreferences.update {it.copy(nightView="Artwork",night=true)};nav.open(Dest.Night)
@@ -158,6 +160,14 @@ class EchoCinemaTest {
         assertTrue("Compact lyrics must stay clear of transport",line.bottom<dock.top)
         compose.onNodeWithContentDescription("Night").assertIsDisplayed()
         capture("cinema-compact-lyrics").recycle()
+    }
+    @Test fun clickingACardFromTheSidebarReturnsToThatCardAfterBack() {
+        LibraryStore.createPlaylist("Cinema first",song);LibraryStore.createPlaylist("Cinema second",song)
+        nav.goTab(Dest.Library);show {TvShell(nav)}
+        compose.onNodeWithText("Library").requestFocus()
+        compose.onNodeWithText("Cinema second").performClick()
+        compose.runOnIdle {assertTrue(nav.current is Dest.Local);nav.back()}
+        compose.onNodeWithText("Cinema second").assertIsFocused()
     }
     @Test fun scheduleUsesOneNightWindowAcrossMidnight() {
         assertNull(EchoNightRules.scheduleWindow(LocalDateTime.parse("2026-12-19T21:59")))

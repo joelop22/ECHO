@@ -89,7 +89,7 @@ internal fun EchoTvNightSettings(nav:TvNav?=LocalEchoTvNav.current,onBack:()->Un
         }
         item {TvToggleRow("Schedule",prefs.scheduled,{on->EchoTvPreferences.update {it.copy(scheduled=on)}},Modifier.safeSides(),subtitle="10 PM – 6 AM, this TV's local time")}
         item {Row(Modifier.safeSides(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-            TvPillButton("Start night mode",{if(nav!=null && song!=null) {EchoTvPreferences.update {it.copy(night=true)};nav.open(Dest.Night)}},primary=true,icon=Icons.Rounded.NightsStay)
+            TvPillButton("Start night mode",{if(nav!=null && song!=null) {EchoTvPreferences.update {it.copy(night=true)};nav.open(Dest.Night)}},primary=true,icon=Icons.Rounded.NightsStay,focusKey="night:start")
             Text(if(song==null) "Start a song first." else "Press Back or a direction key to leave. Playback continues.",fontSize=13.sp,color=TvColors.TextDim,maxLines=2)
         }}
     }

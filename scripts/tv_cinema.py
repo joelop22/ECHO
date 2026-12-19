@@ -15,11 +15,35 @@ patch(p,'    val memory = nav.memoryAt(stack.lastIndex)\n    Box(Modifier.fillMa
 patch(p,'            if (current != Dest.NowPlaying) TopBar(nav, current, onBarFocused = { memory.wantsFocus = false })\n            key(memory.id) {', '''            Row(Modifier.weight(1f).fillMaxWidth()) {
             if(!immersive) EchoCinemaRail(nav,current,railFocus) {memory.wantsFocus=false}
             key(memory.id) {''')
-patch(p,'                    Modifier.weight(1f).fillMaxWidth()','                    Modifier.weight(1f).fillMaxHeight()\n                        .focusProperties {onEnter={if(!immersive) runCatching {(memory.focusKey?.let {memory.requesters[it]} ?: memory.entry)?.requestFocus()}};onExit={if(requestedFocusDirection==FocusDirection.Left && !immersive) railFocus.selectedFocus()}}')
+patch(p,'                    Modifier.weight(1f).fillMaxWidth()','                    Modifier.weight(1f).fillMaxHeight()\n                        .focusProperties {onEnter={if(!immersive && requestedFocusDirection!=FocusDirection.Enter) runCatching {(memory.focusKey?.let {memory.requesters[it]} ?: memory.entry)?.requestFocus()}};onExit={if(requestedFocusDirection==FocusDirection.Left && !immersive) railFocus.selectedFocus()}}')
 patch(p,'            if (current != Dest.NowPlaying) EchoTvMiniPlayer(nav)', '            }\n            if (!immersive) EchoTvMiniPlayer(nav)')
 patch(p,'        if (remote != null) TvCursor(remote.pointer)','        if (remote != null && current != Dest.Night) TvCursor(remote.pointer)')
 patch(p,'                        .focusRestorer()\n                        .focusGroup(),','                        .focusGroup(),')
 patch(p,'        Dest.Settings -> SettingsScreen(nav)','        Dest.Settings -> SettingsScreen(nav)\n        is Dest.Personal -> EchoTvProfile(nav,dest.section)\n        Dest.Night -> EchoTvNightDisplay(nav)')
+# Keyboard mode can arrive after Compose has provisionally focused a lazy row.
+# Keep the requested restore target until the first successful remote focus.
+f=r/p;s=f.read_text();a=s.index('@Composable\nprivate fun EnterPage(');b=s.index('\nprivate const val REMEMBERED_WAIT_MS',a)
+s=s[:a]+'''@Composable
+private fun EnterPage(memory: PageMemory, pageFocus: FocusRequester) {
+    val inputModes=LocalInputModeManager.current
+    val restoreKey=remember(memory) {memory.focusKey}
+    var entered by remember(memory) {mutableStateOf(false)}
+    LaunchedEffect(memory) {
+        withFrameNanos { }
+        val since=SystemClock.uptimeMillis()
+        launch {delay(REMEMBERED_WAIT_MS);memory.arrivals++}
+        snapshotFlow {Triple(inputModes.inputMode,memory.arrivals,memory.wantsFocus)}.collect {(mode,_,wants)->
+            if(mode!=androidx.compose.ui.input.InputMode.Keyboard || (entered && !wants)) return@collect
+            val key=if(!entered) restoreKey else memory.focusKey
+            val remembered=key?.let {memory.requesters[it]}
+            if(key!=null && remembered==null && SystemClock.uptimeMillis()-since<REMEMBERED_WAIT_MS) return@collect
+            val target=remembered ?: memory.entry
+            val success=runCatching {target?.requestFocus() ?: pageFocus.requestFocus(FocusDirection.Enter)}.getOrDefault(false)
+            if(success) {entered=true;memory.wantsFocus=false}
+        }
+    }
+}
+'''+s[b:];f.write_text(s)
 # Both body and navigation use the same quiet palette. Headers alone have serif typography.
 p=tv('TvTheme')
 patch(p,'import androidx.compose.ui.text.font.FontWeight','import androidx.compose.ui.text.font.FontWeight\nimport androidx.compose.ui.text.font.FontFamily')
@@ -27,6 +51,7 @@ for a,b in [('Color(0xFF000000)','Color(0xFF080A0C)'),('Color(0xFF171D1F)','Colo
 for a in ['val Display = TextStyle(','val Headline = TextStyle(','val Title = TextStyle(']:patch(p,a,a+'fontFamily = FontFamily.Serif, ')
 # Smaller editorial controls in the content area; navigation keeps a readable fixed target.
 p=tv('TvKit')
+patch(p,'if (memory.wantsFocus) memory.arrivals++','memory.arrivals++')
 patch(p,'modifier = modifier.height(TvSizes.Button),','modifier = modifier.height(42.dp),')
 patch(p,'start = if (icon != null) 22.dp else 28.dp, end = 28.dp','start = if (icon != null) 14.dp else 18.dp, end = 18.dp')
 patch(p,'Text(label, style = TvType.Label, color = ink, maxLines = 1)','Text(label, style = TvType.Label.copy(fontSize=16.sp), color = ink, maxLines = 1)')
