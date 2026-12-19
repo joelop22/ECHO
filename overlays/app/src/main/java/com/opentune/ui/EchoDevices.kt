@@ -29,16 +29,28 @@ fun EchoDevicesScreen(padding: PaddingValues, vm: PlayerViewModel, joining: Stri
     val playing by vm.isPlaying.collectAsState()
     val volume by vm.player.volume.collectAsState()
     val sendPicks by Connect.sendPicks.collectAsState()
+    val automatic by Connect.accountSync.collectAsState()
+    val status by Connect.discoveryStatus.collectAsState()
+    val signed by com.opentune.data.account.AccountStore.signedIn.collectAsState()
+    val account by com.opentune.data.account.AccountStore.account.collectAsState()
+    LaunchedEffect(Unit) { Connect.syncAccount() }
     var pairing by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var reset by remember { mutableStateOf(false) }
     LaunchedEffect(joining) { joining?.let(ConnectGroup::parse)?.let { Connect.setEnabled(true); Connect.pair(it) } }
-    EchoPage("Play on", padding, onBack, "Control playback from this phone.") {
+    EchoPage("Play on", padding, onBack, "Your account. All your devices.") {
+        item { EchoGroup { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (signed) account?.name ?: "YouTube Music account" else "Sign in to YouTube Music")
+            Text(status)
+            if (group != null && view?.relays == 0) Text("Connecting to the device network…")
+            Text("Use the same YouTube Music profile on phone, TV and PC. Open ECHO on each device; no pairing is needed.")
+        } } }
+        item { EchoMenu("Refresh devices", AppIcons.Refresh) { Connect.setEnabled(true); Connect.syncAccount() } }
         item { EchoGroup { EchoLine(name.ifBlank { "This phone" }, AppIcons.Smartphone,
             if (remote == null) "Playing here" else "This phone", onClick = { view?.myId?.let(Connect::transferTo) },
             trailing = { EchoIcon(if (remote == null) AppIcons.CheckCircle else AppIcons.RadioButtonUnchecked, null) }) } }
         view?.devices.orEmpty().forEach { device -> item { EchoGroup {
-            EchoLine(device.name, if (device.form == "desktop" || device.form == "web") AppIcons.Laptop else AppIcons.Smartphone,
+            EchoLine(device.name, if (device.form == "desktop" || device.form == "web") AppIcons.Laptop else if (device.form == "tv") AppIcons.Tv else AppIcons.Smartphone,
                 if (remote?.id == device.id) "Playing here" else "Available", onClick = { Connect.transferTo(device.id) },
                 trailing = { EchoIcon(if (remote?.id == device.id) AppIcons.CheckCircle else AppIcons.RadioButtonUnchecked, null) })
         } } }
@@ -51,8 +63,10 @@ fun EchoDevicesScreen(padding: PaddingValues, vm: PlayerViewModel, joining: Stri
             EchoIcon(AppIcons.VolumeUp, null)
             EchoSlider(remote?.state?.volume ?: volume, { if (!Connect.setVolume(it)) vm.player.setVolume(it) }, modifier = Modifier.weight(1f).padding(start = 12.dp))
         } }
-        item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device", AppIcons.QrCodeScanner) { Connect.setEnabled(true); Connect.ensureGroup(); pairing = true } }
+        item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device manually", AppIcons.QrCodeScanner) { Connect.setEnabled(true); Connect.ensureGroup(); pairing = true } }
+        item { EchoToggle("Automatic account discovery", "Find devices signed into your YouTube Music account.", automatic == true, Connect::setAccountSync) }
         item { EchoToggle("Device connections", checked = enabled, change = Connect::setEnabled) }
+        item { EchoToggle("Stay reachable while playing", "Keep playback controls available when ECHO is in the background.", Connect.keepInBackground.collectAsState().value, Connect::setKeepInBackground) }
         item { EchoToggle("Play on the selected device", "Songs picked here play on the device you control.", sendPicks, Connect::setSendPicks) }
         if (group != null) item { EchoMenu("Disconnect all devices", AppIcons.Logout) { reset = true } }
     }
@@ -76,6 +90,6 @@ fun EchoDevicesScreen(padding: PaddingValues, vm: PlayerViewModel, joining: Stri
         else if (code != null) Connect.pair(code) else com.opentune.data.Pills.error("That isn't a device pairing code", context)
     }
     if (reset) AlertDialog(onDismissRequest = { reset = false }, title = { Text("Disconnect all devices?") },
-        text = { Text("You'll need to pair them again to reconnect.") }, confirmButton = { TextButton({ Connect.disconnectAll(); reset = false }) { Text("Disconnect") } },
+        text = { Text("This resets device access. Devices using this account can reconnect automatically when ECHO refreshes.") }, confirmButton = { TextButton({ Connect.disconnectAll(); reset = false }) { Text("Disconnect") } },
         dismissButton = { TextButton({ reset = false }) { Text("Cancel") } })
 }

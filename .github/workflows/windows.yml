@@ -42,7 +42,7 @@ jobs:
           pnpm --filter @opentune/desktop typecheck
       - name: Test imports, matching, rooms and paired-device control
         working-directory: source/web/app
-        run: pnpm exec vitest run src/echo/import.test.ts src/echo/libraryData.test.ts src/echo/preferences.test.ts src/data/match/trackMatcher.test.ts src/together/together.test.ts src/connect/connect.test.ts src/connect/webPlayer.test.ts
+        run: pnpm exec vitest run src/echo/import.test.ts src/echo/libraryData.test.ts src/echo/preferences.test.ts src/data/match/trackMatcher.test.ts src/together/together.test.ts src/connect/connect.test.ts src/connect/webPlayer.test.ts src/connect/accountDiscovery.test.ts src/connect/consent.test.ts src/connect/accountSync.test.ts
       - name: Test desktop transport and storage
         working-directory: source/web
         run: pnpm --filter @opentune/desktop test

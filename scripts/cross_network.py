@@ -102,7 +102,7 @@ f.write_text(s)
 p='app/src/main/java/com/opentune/ui/EchoDevices.kt'
 change(p, '        val code = ConnectGroup.parse(text)', '''        if (com.opentune.ui.account.PairingLinks.receive(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(text)))) return@QrScannerDialog
         val code = ConnectGroup.parse(text)''')
-change(p,'        item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device", AppIcons.QrCodeScanner)', '        item { EchoMenu("Sign in a computer", AppIcons.QrCodeScanner, "Scan the sign-in QR shown by ECHO on your PC") { scanning = true } }\n        item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device", AppIcons.QrCodeScanner)')
+change(p,'        item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device manually", AppIcons.QrCodeScanner)', '        item { EchoMenu("Sign in a computer", AppIcons.QrCodeScanner, "Scan the sign-in QR shown by ECHO on your PC") { scanning = true } }\n        item { Spacer(Modifier.height(18.dp)); EchoMenu("Pair a device manually", AppIcons.QrCodeScanner)')
 print('Encrypted internet sign-in, account consent and QR routing applied')
 
 # Ephemeral sign-in events use a unique one-time tag. A wall-clock 'since'

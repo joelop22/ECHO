@@ -112,3 +112,11 @@ Night listening supports a dim player, lyrics and a black canvas after 30 second
 On phone, the fully open player removes the invisible mini-player replica that could intercept gestures. The modal player blocks background touches, and its artwork handles horizontal card swipes: left skips once to the queued next track; right returns to the previous queue entry. The next-cover preview follows the player's upcoming-order indices. End-of-queue and cancelled gestures settle without changing playback, and reduced motion removes the sliding animation.
 
 The phone logo reveal is reduced to 340 ms, with no hold and normal elapsed-time animation instead of slow-frame stretching. The TV reveal is 180 ms, has no hold and runs once per process. These are animation budgets, not measured guarantees for OS/process cold-start time.
+
+## 0.5.1 · Account device ecosystem
+
+Phone, TV and desktop automatically discover devices signed into the same YouTube Music profile. No separate device-pairing step is required after sign-in. The existing private account record and Connect relay transport are retained, including compatibility with older wire formats; no cryptographic algorithms or message formats change.
+
+Discovery follows delayed sign-in, account/profile switches, foregrounding, and periodic retries. Concurrent first sign-ins choose a consistent account record and re-read it after creation. Account changes/sign-out discard the old account's group without merging its devices into the next account. Playback controls, queue operations and handoff use the existing Connect player adapters. Phone background reachability and remote song selection are on by default after the one-time 0.5.1 migration; later explicit opt-outs are respected.
+
+Your devices shows the active account, discovery status and Refresh devices on every platform. Manual device links remain optional. Both apps must be running/reachable and online; this is not a mechanism for waking an offline/closed TV or PC. Matching version numbers are not required, but older builds with automatic discovery disabled need that setting enabled or this update. Spotify account/library synchronization is a separate feature and is not added by this change.

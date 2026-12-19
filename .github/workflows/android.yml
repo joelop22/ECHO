@@ -61,11 +61,11 @@ jobs:
           ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest
           --tests '*EchoUpdatesTest' --tests '*UpdateLockTest' --tests '*UpdateCheckTest'
           --tests '*ExportedPlaylistsTest' --tests '*PlaylistImportMatchTest'
-          --tests '*RoomSessionTest' --tests '*ConnectSessionTest' --tests '*WebShareTest' --tests '*PairingExtrasTest' --tests '*EchoInternetPairingTest' --tests '*InternetSignInReceiverTest' --tests '*SessionPairingTest' --tests '*VivoMusicTest'
+          --tests '*RoomSessionTest' --tests '*ConnectSessionTest' --tests '*AccountDeviceDiscoveryTest' --tests '*ConnectAccountSyncTest' --tests '*EchoAccountDevicesTest' --tests '*WebShareTest' --tests '*PairingExtrasTest' --tests '*EchoInternetPairingTest' --tests '*InternetSignInReceiverTest' --tests '*SessionPairingTest' --tests '*VivoMusicTest'
       - name: Name APK and record checksums
         run: |
           mkdir -p dist
-          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.5.0-android.apk
+          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.5.1-android.apk
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
