@@ -96,8 +96,8 @@ internal fun EchoTvMiniPlayer(nav:TvNav) {
             TvSurface({nav.open(Dest.NowPlaying)},Modifier.weight(1f).height(36.dp),shape=TvShapes.Small,container=Color.Transparent,focusKey="echo:mini") {_ ->
                 Row(Modifier.fillMaxSize().padding(3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     Cover(current.thumbnailUrl,Modifier.size(31.dp),TvShapes.Small,px=TvArt.Small)
-                    Text(current.title,fontSize=14.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    Text("/ ${current.artist}",fontSize=12.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    Text(current.title,modifier=Modifier.weight(.55f,fill=false),fontSize=14.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    Text("/ ${current.artist}",modifier=Modifier.weight(.45f,fill=false),fontSize=12.sp,color=TvColors.TextDim,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
             }
             TvIconButton(Icons.Rounded.SkipPrevious,"Previous track",nav.player::skipPrevious,size=30.dp)

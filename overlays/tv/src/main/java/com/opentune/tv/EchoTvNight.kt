@@ -132,7 +132,7 @@ internal fun EchoNightContent(song:Song?,words:Words,position:Long,duration:Long
                     if(song!=null) {Text(song.title,style=TvType.Headline,textAlign=TextAlign.Center,maxLines=2,overflow=TextOverflow.Ellipsis);Text(song.artist,style=TvType.Meta,color=TvColors.TextDim,textAlign=TextAlign.Center,maxLines=1)}
                 }
             } else {
-                if(song!=null) Row(Modifier.align(Alignment.TopStart).padding(TvSafe.Horizontal,TvSafe.Vertical).testTag("echo-night-track-info"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                if(song!=null) Row(Modifier.align(Alignment.TopStart).widthIn(max=maxWidth*.45f).padding(TvSafe.Horizontal,TvSafe.Vertical).testTag("echo-night-track-info"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     Cover(song.thumbnailUrl,Modifier.size(40.dp),TvShapes.Small,px=TvArt.Small)
                     Column {Text(song.title,fontSize=14.sp,maxLines=1);Text(song.artist,fontSize=12.sp,color=TvColors.TextDim,maxLines=1)}
                 }
@@ -143,7 +143,9 @@ internal fun EchoNightContent(song:Song?,words:Words,position:Long,duration:Long
 }
 @Composable
 internal fun EchoCinemaLyrics(words:Words,position:Long,duration:Long,modifier:Modifier=Modifier) {
-    Column(modifier,verticalArrangement=Arrangement.spacedBy(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+    BoxWithConstraints(modifier) {
+    val compact=maxHeight<220.dp
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(if(compact) 8.dp else 18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         when(words) {
             Words.Looking -> Text("Setting up the lyrics…",style=TvType.Title,color=TvColors.TextDim,textAlign=TextAlign.Center)
             Words.None -> Text("No lyrics for this one",style=TvType.Title,color=TvColors.TextDim,textAlign=TextAlign.Center)
@@ -156,13 +158,15 @@ internal fun EchoCinemaLyrics(words:Words,position:Long,duration:Long,modifier:M
                     key(window.index+offset-1) {
                         val active=offset==1
                         val radius by animateFloatAsState(if(blurred && !active) 2.4f else 0f,tween(if(prefs.reduceMotion) 0 else 260),label="lyricBlur")
-                        Text(line,style=if(active) TvType.Display else TvType.Title,
+                        Text(line,style=if(active) {if(compact) TvType.Headline.copy(fontSize=28.sp,lineHeight=34.sp) else TvType.Display} else {if(compact) TvType.Title.copy(fontSize=18.sp,lineHeight=24.sp) else TvType.Title},
                             color=when(offset) {0->TvColors.TextFaint;1->TvColors.Text;else->TvColors.TextDim},
-                            textAlign=TextAlign.Center,maxLines=2,overflow=TextOverflow.Ellipsis,
+                            textAlign=TextAlign.Center,maxLines=if(compact) 1 else 2,overflow=TextOverflow.Ellipsis,
                             modifier=Modifier.blur(radius.dp,BlurredEdgeTreatment.Unbounded).testTag(if(active) "echo-lyric-current" else "echo-lyric-surrounding"))
                     }
                 }
             }
         }
     }
+}
+
 }

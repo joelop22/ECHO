@@ -46,6 +46,9 @@ f.write_text(s)
 s=f.read_text();a=s.index('@Composable\ninternal fun EchoTvNightSettings(');b=s.index('\n@Composable\ninternal fun EchoTvPlaybackScreen',a);s=s[:a]+s[b:];f.write_text(s)
 # This title is a display headline; preserve song-row and navigation sans serif text.
 p=tv('TvBrowse');patch(p,'    TvPage {\n        when (canvas)', '    TvPage(title="Explore",subtitle="Find your next favourite.") {\n        when (canvas)')
+p=tv('TvSearch')
+patch(p,'Text("Search", style = TvType.Headline)','Text("What sounds good?", style = TvType.Headline)')
+patch(p,'TvPillButton("Explore",','TvPillButton("Browse genres",')
 print('ECHO Cinema sidebar, serif display type and graphite canvas applied')
 p=tv('EchoTvProfile')
 patch(p,'        item {TvToggleRow("Reduce motion"', '''        item {Column(Modifier.safeSides()) {

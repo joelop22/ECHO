@@ -67,7 +67,7 @@ internal fun EchoTvLibrary(nav:TvNav) {
                 Text("Your music",style=TvType.Headline)
                 TvPillButton("Add playlist",{adding=true},icon=Icons.Rounded.Add,modifier=Modifier.height(40.dp))
             }}
-            item {Row(Modifier.safeSides(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {listOf("Playlists","Albums","Artists").forEach {label->TvSurface({filter=label},Modifier.height(38.dp).width(100.dp),container=Color.Transparent,shape=TvShapes.Small) {_ -> Column(Modifier.align(Alignment.Center),horizontalAlignment=Alignment.CenterHorizontally) {Text(label,fontSize=16.sp,color=if(filter==label) Color.White else TvColors.TextDim);Spacer(Modifier.height(8.dp));Box(Modifier.width(36.dp).height(2.dp).background(if(filter==label) Color.White else Color.Transparent))}}}}}
+            item {Row(Modifier.safeSides(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {listOf("Playlists","Albums","Artists","Liked").forEach {label->TvSurface({if(label=="Liked") nav.open(Dest.Liked) else filter=label},Modifier.height(38.dp).width(100.dp),container=Color.Transparent,shape=TvShapes.Small) {_ -> Column(Modifier.align(Alignment.Center),horizontalAlignment=Alignment.CenterHorizontally) {Text(label,fontSize=16.sp,color=if(filter==label) Color.White else TvColors.TextDim);Spacer(Modifier.height(8.dp));Box(Modifier.width(36.dp).height(2.dp).background(if(filter==label) Color.White else Color.Transparent))}}}}}
             itemsIndexed(cards.chunked(columns),key={i,_->"grid:$filter:$i"}) {row,chunk->
                 Row(Modifier.safeSides().fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                     chunk.forEachIndexed {i,c->

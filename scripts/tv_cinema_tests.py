@@ -31,4 +31,4 @@ s=s[:a]+'''        assertTrue("Rail must sit at the left edge",tabs.left<=1f)
         assertTrue("Profile must fit above the footer",profile.bottom<=tabs.bottom && tabs.bottom<=root.bottom)
         assertTrue("Profile must remain below navigation rows",profile.top>brand.bottom)'''+s[b:];p.write_text(s)
 for p in r.glob('*.kt'):
- s=p.read_text().replace('"Your library"','"Your music"').replace('"Open featured"','"Play mix"');p.write_text(s)
+ s=p.read_text().replace('package com.opentune.tv','package com.opentune.tv\nimport androidx.compose.ui.test.*',1).replace('"Your library"','"Your music"').replace('"Open featured"','"Play mix"');p.write_text(s)

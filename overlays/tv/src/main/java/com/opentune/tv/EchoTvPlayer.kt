@@ -55,10 +55,10 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
             if(pane.isBlank()) {
                 Row(Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(if(compact) 24.dp else 36.dp),verticalAlignment=Alignment.CenterVertically) {
                     Cover(song.thumbnailUrl,Modifier.size(cover).testTag("echo-tv-player-art"),TvShapes.Card,px=TvArt.Large)
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(if(compact) 6.dp else 10.dp)) {
                         Text("NOW PLAYING",fontSize=10.sp,letterSpacing=2.sp,color=TvColors.TextDim)
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(song.title,style=if(compact) TvType.Headline else TvType.Display,modifier=Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis)
+                            Text(song.title,style=if(compact) TvType.Headline else TvType.Display,modifier=Modifier.weight(1f),maxLines=if(compact) 1 else 2,overflow=TextOverflow.Ellipsis)
                             val liked by LibraryStore.liked.collectAsState()
                             val yes=liked.any {it.videoId==song.videoId}
                             TvIconButton(if(yes) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,if(yes) "Unlike" else "Like",{p.toggleLike(song)},active=yes,size=34.dp)
@@ -80,7 +80,7 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
                             EchoCinemaLyrics(words,position,duration,Modifier.align(Alignment.Center).fillMaxWidth(.88f))
                         }
                         "Queue" -> Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp)) {Text("Up next",style=TvType.Headline);Box(Modifier.weight(1f)) {QueuePane(nav,queueEntry,jumps) {runCatching {queueButton.requestFocus()}}}}
-                        "Play on" -> Column(Modifier.fillMaxSize()) {Text("Play on",style=TvType.Headline);Box(Modifier.weight(1f)) {EchoTvDeviceList(Modifier.fillMaxSize(),entry=devicesEntry) {pairing=true}}}
+                        "Play on" -> Column(Modifier.fillMaxSize()) {Text("Play on",style=TvType.Headline);Box(Modifier.weight(1f)) {EchoTvDeviceList(Modifier.fillMaxSize(),remote=nav.remote,entry=devicesEntry) {pairing=true}}}
                     }
                 }
                 EchoCinemaTransport(nav,play,queueButton,lyricsButton,devicesButton,pane,switch,night,compact)

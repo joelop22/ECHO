@@ -48,7 +48,7 @@ class EchoCinemaTest {
         val app=ApplicationProvider.getApplicationContext<Application>()
         AppSettings.init(app);LibraryStore.init(app);History.init(app);EchoTvPreferences.init(app)
         EchoTvPreferences.update {EchoTvAppearance()}
-        nav=TvNav(mutableStateListOf(Dest.Home),TvPlayer(app,connectNow=false))
+        nav=TvNav(mutableStateListOf(Dest.Home),TvPlayer(app,connectNow=false,findWords={_,_->kotlinx.coroutines.flow.flowOf(lyrics)}))
     }
     @After fun cleanup() {EchoTvPreferences.update {EchoTvAppearance()}}
     @Suppress("UNCHECKED_CAST") private fun field(name:String,value:Any?) {
@@ -142,6 +142,21 @@ class EchoCinemaTest {
         compose.onNodeWithText("Settings").performKeyInput {pressKey(Key.DirectionDown)}
         compose.onNodeWithContentDescription("Profile").assertIsFocused().assertIsDisplayed()
         capture("cinema-compact-navigation").recycle()
+    }
+    @Test @Config(qualifiers="w720dp-h405dp-land-television-xhdpi")
+    fun compactPlayerKeepsLongTitlesAndLyricsAboveTheActions() {
+        playing();field("_currentSong",song.copy(title="A very long recording title that should never push playback controls outside the television"))
+        show {TvShell(nav)}
+        val root=compose.onNodeWithTag("echo-tv-full-player").fetchSemanticsNode().boundsInRoot
+        val night=compose.onNodeWithContentDescription("Night").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(night.bottom<=root.bottom)
+        compose.onNodeWithContentDescription("Lyrics").performClick()
+        compose.onNodeWithTag("echo-lyric-current").assertIsDisplayed()
+        val line=compose.onNodeWithTag("echo-lyric-current").fetchSemanticsNode().boundsInRoot
+        val dock=compose.onNodeWithTag("echo-tv-player-dock").fetchSemanticsNode().boundsInRoot
+        assertTrue("Compact lyrics must stay clear of transport",line.bottom<dock.top)
+        compose.onNodeWithContentDescription("Night").assertIsDisplayed()
+        capture("cinema-compact-lyrics").recycle()
     }
     @Test fun scheduleUsesOneNightWindowAcrossMidnight() {
         assertNull(EchoNightRules.scheduleWindow(LocalDateTime.parse("2026-12-19T21:59")))
