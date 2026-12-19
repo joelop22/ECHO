@@ -86,5 +86,8 @@ patch(p,'        item {TvToggleRow("Reduce motion"', '''        item {Column(Mod
         }}
         item {TvToggleRow("Blur surrounding lyrics",AppSettings.ui.collectAsState().value.blurLyrics,{on->AppSettings.updateUi {it.copy(blurLyrics=on)}},Modifier.safeSides(),subtitle="Keep the sung line sharp in the player and Night mode")}
         item {TvToggleRow("Reduce motion"''')
+# An editing field replaces its focusable pill; keep its real input registered.
+p=tv('TvKitForms')
+patch(p,'            val input = remember { FocusRequester() }','            val input = remember { FocusRequester() }\n            rememberTvFocus(focusKey,entryFocus || editNow,input)')
 import subprocess
 subprocess.run([sys.executable,str(Path(__file__).with_name('tv_cinema_tests.py')),str(r)],check=True)
