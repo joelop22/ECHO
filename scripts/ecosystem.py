@@ -252,3 +252,74 @@ patch(p,'        compose.onNodeWithText("Pair a device").assertIsDisplayed()', '
 p='web/app/src/connect/connect.ts'
 patch(p,'    const former = (await Promise.all(saved.former.map',
     '    if (saved.secret !== useConnect.getState().saved.secret || saved.accountOwner !== useConnect.getState().saved.accountOwner) return;\n    const former = (await Promise.all(saved.former.map')
+# Choosing a device before the first song must retain that output selection.
+# This is local routing state, so older Connect peers need no protocol change.
+p='core/src/main/java/com/opentune/data/connect/ConnectSession.kt'
+patch(p,'    private var mine: Snapshot? = null','    private var selectedIdle: String? = null\n    private var mine: Snapshot? = null')
+patch(p,'    fun transferTo(deviceId: String) {\n        val activeId', '''    fun transferTo(deviceId: String) {
+        if (!has(mine) && devices.values.none { it.hasSomething }) {
+            if (deviceId == myId || devices.containsKey(deviceId)) {
+                selectedIdle = deviceId
+                refresh()
+            }
+            return
+        }
+        selectedIdle = null
+        val activeId''')
+patch(p,'        val meHas = has(m)\n        val meMeant', '''        val meHas = has(m)
+        if (meHas || others.any { it.hasSomething }) selectedIdle = null
+        val meMeant''')
+patch(p,'            newest != null -> newest.id\n            else -> null','            newest != null -> newest.id\n            else -> selectedIdle?.takeIf { it == myId || devices.containsKey(it) }')
+p='web/app/src/connect/session.ts'
+patch(p,'  private mine: Snapshot | null = null;','  private selectedIdle: string | null = null;\n  private mine: Snapshot | null = null;')
+patch(p,'  transferTo(deviceId: string): void {\n    const activeId', '''  transferTo(deviceId: string): void {
+    if (!has(this.mine) && ![...this.devices.values()].some(hasSomething)) {
+      if (deviceId === this.myId || this.devices.has(deviceId)) {
+        this.selectedIdle = deviceId;
+        this.refresh();
+      }
+      return;
+    }
+    this.selectedIdle = null;
+    const activeId''')
+patch(p,'    const meHas = has(m);\n    const newest', '''    const meHas = has(m);
+    if (meHas || others.some(hasSomething)) this.selectedIdle = null;
+    const newest''')
+patch(p,'    return latest?.id ?? null;', '    return latest?.id ?? (this.selectedIdle && (this.selectedIdle === this.myId || this.devices.has(this.selectedIdle)) ? this.selectedIdle : null);')
+p='core/src/test/java/com/opentune/data/connect/ConnectSessionTest.kt'
+patch(p,'    @Test fun devicesFindEachOtherAndForgetOnesThatGo() {', '''    @Test fun idleOutputCanBeSelectedBeforeChoosingTheFirstSong() {
+        val phone = Dev("phone", "Phone").start()
+        val tv = Dev("tv", "TV").start()
+        eventually("same-account devices are visible") { phone.others() == setOf("tv") }
+        onLoop { phone.session.transferTo("tv") }
+        assertEquals("tv", onLoop { phone.view.value.activeId })
+        assertEquals("tv", onLoop { phone.view.value.controlling?.id })
+        onLoop { phone.session.transferTo("phone") }
+        assertEquals("phone", onLoop { phone.view.value.activeId })
+        onLoop { phone.session.transferTo("tv"); phone.session.playOn("tv", listOf(track('x'), track('y')), 0) }
+        eventually("the selected TV plays the first pick") { tv.player.track == track('x') && tv.player.playing }
+        assertTrue(phone.player.calls.isEmpty())
+        onLoop { phone.session.intercept("next") }
+        eventually("the phone controls TV playback") { tv.player.track == track('y') }
+        onLoop { phone.session.stop(); tv.session.stop() }
+    }
+
+    @Test fun devicesFindEachOtherAndForgetOnesThatGo() {''')
+p='web/app/src/connect/connect.test.ts'
+patch(p,"describe('sessions', () => {", """describe('sessions', () => {
+  it('selects an idle TV before the first song and controls it without local playback', async () => {
+    const [phone, tv] = await devices(['phone', 'Phone'], ['tv', 'TV']);
+    try {
+      await eventually('visible', () => phone!.view?.devices.length === 1);
+      phone!.session.transferTo('tv');
+      expect(phone!.view?.activeId).toBe('tv');
+      phone!.session.transferTo('phone');
+      expect(phone!.view?.activeId).toBe('phone');
+      phone!.session.transferTo('tv');
+      phone!.session.playOn('tv', [track('x'), track('y')], 0);
+      await eventually('TV plays the first pick', () => tv!.s.track?.id === track('x').id && tv!.s.playing);
+      expect(phone!.s.track).toBeNull();
+      phone!.session.intercept('pause');
+      await eventually('phone controls TV', () => !tv!.s.playing);
+    } finally { phone!.session.stop(); tv!.session.stop(); }
+  });""")
