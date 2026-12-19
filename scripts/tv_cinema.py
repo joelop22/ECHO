@@ -34,6 +34,7 @@ private fun EnterPage(memory: PageMemory, pageFocus: FocusRequester) {
         launch {delay(REMEMBERED_WAIT_MS);memory.arrivals++}
         snapshotFlow {Triple(inputModes.inputMode,memory.arrivals,memory.wantsFocus)}.collect {(mode,_,wants)->
             if(mode!=androidx.compose.ui.input.InputMode.Keyboard || (entered && !wants)) return@collect
+            withFrameNanos { }
             val key=if(!entered) restoreKey else memory.focusKey
             val remembered=key?.let {memory.requesters[it]}
             if(key!=null && remembered==null && SystemClock.uptimeMillis()-since<REMEMBERED_WAIT_MS) return@collect
