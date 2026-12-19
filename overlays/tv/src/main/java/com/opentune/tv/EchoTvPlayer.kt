@@ -45,7 +45,7 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
         val cover=minOf(maxHeight*.60f,maxWidth*.36f,300.dp)
         Column(Modifier.fillMaxSize().padding(TvSafe.Horizontal,TvSafe.Vertical),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth().height(34.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                TvIconButton(Icons.Rounded.ArrowBack,"Back",{if(pane.isNotBlank()) pane="" else nav.back()},size=32.dp)
+                TvIconButton(Icons.Rounded.ArrowBack,"Back",{if(pane.isNotBlank()) pane="" else if(!nav.back()) nav.goTab(Dest.Home)},size=32.dp)
                 EchoTvBrand()
                 Spacer(Modifier.weight(1f))
                 val remote by p.controlling.collectAsState()

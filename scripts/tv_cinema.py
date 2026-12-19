@@ -17,6 +17,7 @@ patch(p,'            if (current != Dest.NowPlaying) TopBar(nav, current, onBarF
             key(memory.id) {''')
 patch(p,'                    Modifier.weight(1f).fillMaxWidth()','                    Modifier.weight(1f).fillMaxHeight()\n                        .focusProperties {onExit={if(requestedFocusDirection==FocusDirection.Left && !immersive) railFocus.selectedFocus()}}')
 patch(p,'            if (current != Dest.NowPlaying) EchoTvMiniPlayer(nav)', '            }\n            if (!immersive) EchoTvMiniPlayer(nav)')
+patch(p,'        if (remote != null) TvCursor(remote.pointer)','        if (remote != null && current != Dest.Night) TvCursor(remote.pointer)')
 patch(p,'        Dest.Settings -> SettingsScreen(nav)','        Dest.Settings -> SettingsScreen(nav)\n        is Dest.Personal -> EchoTvProfile(nav,dest.section)\n        Dest.Night -> EchoTvNightDisplay(nav)')
 # Both body and navigation use the same quiet palette. Headers alone have serif typography.
 p=tv('TvTheme')
@@ -51,6 +52,7 @@ patch(p,'        item {TvToggleRow("Reduce motion"', '''        item {Column(Mod
             Text("Background gradient",style=TvType.ItemTitle)
             EchoCinemaSlider(prefs.gradient.toFloat(),0f..100f,"Background gradient") {v->EchoTvPreferences.update {it.copy(gradient=v.toInt())}}
         }}
+        item {TvToggleRow("Blur surrounding lyrics",AppSettings.ui.collectAsState().value.blurLyrics,{on->AppSettings.updateUi {it.copy(blurLyrics=on)}},Modifier.safeSides(),subtitle="Keep the sung line sharp in the player and Night mode")}
         item {TvToggleRow("Reduce motion"''')
 import subprocess
 subprocess.run([sys.executable,str(Path(__file__).with_name('tv_cinema_tests.py')),str(r)],check=True)

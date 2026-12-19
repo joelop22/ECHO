@@ -125,9 +125,10 @@ internal fun EchoNightContent(song:Song?,words:Words,position:Long,duration:Long
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         BoxWithConstraints(Modifier.fillMaxSize().alpha(brightness.coerceIn(5,100)/100f).cinemaBackground().testTag("echo-tv-night-content")) {
+            val artworkSide=minOf(maxHeight*.52f,250.dp)
             if(EchoNightRules.canonical(mode)=="Artwork") {
                 Column(Modifier.align(Alignment.Center).testTag("echo-night-artwork-group").widthIn(max=maxWidth*.48f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Cover(song?.thumbnailUrl,Modifier.size(minOf(maxHeight*.52f,250.dp)).testTag("echo-night-artwork"),TvShapes.Card,px=TvArt.Large)
+                    Cover(song?.thumbnailUrl,Modifier.size(artworkSide).testTag("echo-night-artwork"),TvShapes.Card,px=TvArt.Large)
                     if(song!=null) {Text(song.title,style=TvType.Headline,textAlign=TextAlign.Center,maxLines=2,overflow=TextOverflow.Ellipsis);Text(song.artist,style=TvType.Meta,color=TvColors.TextDim,textAlign=TextAlign.Center,maxLines=1)}
                 }
             } else {

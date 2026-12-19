@@ -4,8 +4,8 @@ A personal Android and Windows music player
 
 ## Design and behaviour
 
-- Plain black page and player backgrounds. Album artwork stays visible in covers.
-- Floating glass capsule: Home, Search, Library, Together.
+- Phone pages use a subtle charcoal gradient; artwork remains inside covers. TV uses the Cinema layout described below.
+- Phone navigation retains its floating glass capsule: Home, Search, Library, Together.
 - Profile contains Settings, listening history, connections, device control and imports.
 - Import from Spotify through Exportify CSV files and bundles. Saved playlists have ordinary names and no import labels.
 - Listen Together for friends playing the shared queue on their devices; Connect for playing on one paired device and controlling it from another.
@@ -120,3 +120,16 @@ Phone, TV and desktop automatically discover devices signed into the same YouTub
 Discovery follows delayed sign-in, account/profile switches, foregrounding, and periodic retries. Concurrent first sign-ins choose a consistent account record and re-read it after creation. Account changes/sign-out discard the old account's group without merging its devices into the next account. Playback controls, queue operations and handoff use the existing Connect player adapters. Phone background reachability and remote song selection are on by default after the one-time 0.5.1 migration; later explicit opt-outs are respected.
 
 Your devices shows the active account, discovery status and Refresh devices on every platform. Manual device links remain optional. Both apps must be running/reachable and online; this is not a mechanism for waking an offline/closed TV or PC. Matching version numbers are not required, but older builds with automatic discovery disabled need that setting enabled or this update. Spotify account/library synchronization is a separate feature and is not added by this change.
+
+
+## 0.6.0 · Cinema TV and scoped phone improvements
+
+TV uses a vertical sidebar, serif display headings, restrained graphite gradient, cover captions and a slim footer player. The full player separates artwork from transport controls; Lyrics, Queue and Devices open dedicated panes. Left from the page boundary returns to the selected sidebar item; Right returns to the page. The existing real library, account discovery, imports, playback and source protocols are retained.
+
+Night mode is a separate full-screen destination, available from the player or Settings. Lyrics shows small cover/title information at the upper left and centered timed lyrics. Artwork shows only a centered cover, title and artist. Black screen draws an empty opaque black canvas, including when a phone remote is connected. Night brightness affects Lyrics and Artwork, with a remote-adjustable slider; the black view ignores brightness. Back, a direction key or a tap leaves Night mode while playback continues. Optional scheduling enters Night mode from the player once per night between 10 PM and 6 AM in the TV's local time.
+
+The current TV lyric line stays sharp while adjacent lines soften with animated blur in both the player and Night mode. Appearance provides a blur toggle. Blur follows reduced-effects settings and uses native Android blur on Android 12 or later; older TVs retain faded surrounding text. Untimed lyrics advance approximately with the track duration.
+
+The phone retains its existing layout, typography, capsule navigation and player. Its only changes are the subtle gradient, Clear all with Undo for recent searches, and the existing Home hero's playlist selection: prefer an available Spotify Daily Mix; otherwise choose an available Spotify or YouTube Music playlist. The choice stays stable during browsing until refresh. No placeholder Daily Mix is invented when a service supplies none.
+
+Android and TV are version 0.6.0 (code 13). The Windows release remains 0.5.1. CI builds and signs both APKs, runs the app/TV interaction suites and existing core interoperability checks. Simulated remote tests and rendered screens do not replace installation and playback checks on the user's TV and phone.
