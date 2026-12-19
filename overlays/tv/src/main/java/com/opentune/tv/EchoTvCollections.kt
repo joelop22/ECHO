@@ -62,7 +62,7 @@ internal fun EchoTvLibrary(nav:TvNav) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().testTag("echo-tv-library")) {
         val columns=if(maxWidth<680.dp) 2 else 3
-        TvPage(spacing=18.dp) {
+        TvPage(spacing=18.dp,scroll=TvScroll.List) {
             item {Row(Modifier.safeSides().fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                 Text("Your music",style=TvType.Headline)
                 TvPillButton("Add playlist",{adding=true},icon=Icons.Rounded.Add,modifier=Modifier.height(40.dp))

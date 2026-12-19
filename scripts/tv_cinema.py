@@ -72,7 +72,8 @@ f.write_text(s)
 # Night settings' implementation is supplied by the dedicated night component.
 s=f.read_text();a=s.index('@Composable\ninternal fun EchoTvNightSettings(');b=s.index('\n@Composable\ninternal fun EchoTvPlaybackScreen',a);s=s[:a]+s[b:];f.write_text(s)
 # This title is a display headline; preserve song-row and navigation sans serif text.
-p=tv('TvBrowse');patch(p,'    TvPage {\n        when (canvas)', '    TvPage(title="Explore",subtitle="Find your next favourite.") {\n        when (canvas)')
+p=tv('TvBrowse');patch(p,'    TvPage {\n        when (canvas)', '    TvPage(title="Explore",subtitle="Find your next favourite.",scroll=TvScroll.List) {\n        when (canvas)')
+patch(p,'TvPage(spacing = 20.dp)','TvPage(spacing = 20.dp,scroll=TvScroll.List)')
 patch(p,'focusKey = "artists/${a.browseId}")','focusKey = "artists/${a.browseId}",entryFocus=a==c.artists.firstOrNull())')
 p=tv('TvSearch')
 patch(p,'Text("Search", style = TvType.Headline)','Text("What sounds good?", style = TvType.Headline)')

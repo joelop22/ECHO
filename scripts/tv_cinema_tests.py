@@ -32,3 +32,8 @@ s=s[:a]+'''        assertTrue("Rail must sit at the left edge",tabs.left<=1f)
         assertTrue("Profile must remain below navigation rows",profile.top>brand.bottom)'''+s[b:];p.write_text(s)
 for p in r.glob('*.kt'):
  s=p.read_text().replace('package com.opentune.tv','package com.opentune.tv\nimport androidx.compose.ui.test.*',1).replace('"Your library"','"Your music"').replace('"Open featured"','"Play mix"');p.write_text(s)
+
+p=r/'TvScreensTest.kt';s=p.read_text();a=s.index('@Test fun homeOpensOnItsFirstCardWithTheShelvesUnderIt');b=s.index('@Test fun theStripShowsWhatIsPlaying',a);body=s[a:b].replace('compose.onNodeWithText("Play mix").assertIsFocused()','''compose.onNodeWithText("Play mix").assertIsFocused()
+        val feature=compose.onNodeWithTag("echo-tv-feature").fetchSemanticsNode().boundsInRoot
+        val root=compose.onNodeWithTag("echo-tv-shell").fetchSemanticsNode().boundsInRoot
+        assertTrue("The featured header must remain visible at startup",feature.top>=root.top-1f)''');p.write_text(s[:a]+body+s[b:])
