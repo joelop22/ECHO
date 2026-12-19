@@ -246,7 +246,8 @@ patch(p,'            Innertube.setPlaylistDescription', '            checkIdenti
 # Pairing remains an optional route; account discovery is the primary entry point.
 p='tv/src/test/java/com/opentune/tv/EchoTvRedesignTest.kt'
 patch(p,'        compose.onNodeWithText("Pair a device").assertIsDisplayed()', '''        compose.onNodeWithText("Refresh devices").assertIsDisplayed()
-        compose.onNodeWithText("Pair a device").performScrollTo().assertIsDisplayed()''')
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Pair a device"))
+        compose.onNodeWithText("Pair a device").assertIsDisplayed()''')
 
 # A restart queued before sign-out must not reconnect the previous account after an await.
 p='web/app/src/connect/connect.ts'
