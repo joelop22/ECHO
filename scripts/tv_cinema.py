@@ -15,9 +15,10 @@ patch(p,'    val memory = nav.memoryAt(stack.lastIndex)\n    Box(Modifier.fillMa
 patch(p,'            if (current != Dest.NowPlaying) TopBar(nav, current, onBarFocused = { memory.wantsFocus = false })\n            key(memory.id) {', '''            Row(Modifier.weight(1f).fillMaxWidth()) {
             if(!immersive) EchoCinemaRail(nav,current,railFocus) {memory.wantsFocus=false}
             key(memory.id) {''')
-patch(p,'                    Modifier.weight(1f).fillMaxWidth()','                    Modifier.weight(1f).fillMaxHeight()\n                        .focusProperties {onExit={if(requestedFocusDirection==FocusDirection.Left && !immersive) railFocus.selectedFocus()}}')
+patch(p,'                    Modifier.weight(1f).fillMaxWidth()','                    Modifier.weight(1f).fillMaxHeight()\n                        .focusProperties {onEnter={if(!immersive) runCatching {(memory.focusKey?.let {memory.requesters[it]} ?: memory.entry)?.requestFocus()}};onExit={if(requestedFocusDirection==FocusDirection.Left && !immersive) railFocus.selectedFocus()}}')
 patch(p,'            if (current != Dest.NowPlaying) EchoTvMiniPlayer(nav)', '            }\n            if (!immersive) EchoTvMiniPlayer(nav)')
 patch(p,'        if (remote != null) TvCursor(remote.pointer)','        if (remote != null && current != Dest.Night) TvCursor(remote.pointer)')
+patch(p,'                        .focusRestorer()\n                        .focusGroup(),','                        .focusGroup(),')
 patch(p,'        Dest.Settings -> SettingsScreen(nav)','        Dest.Settings -> SettingsScreen(nav)\n        is Dest.Personal -> EchoTvProfile(nav,dest.section)\n        Dest.Night -> EchoTvNightDisplay(nav)')
 # Both body and navigation use the same quiet palette. Headers alone have serif typography.
 p=tv('TvTheme')
@@ -46,6 +47,7 @@ f.write_text(s)
 s=f.read_text();a=s.index('@Composable\ninternal fun EchoTvNightSettings(');b=s.index('\n@Composable\ninternal fun EchoTvPlaybackScreen',a);s=s[:a]+s[b:];f.write_text(s)
 # This title is a display headline; preserve song-row and navigation sans serif text.
 p=tv('TvBrowse');patch(p,'    TvPage {\n        when (canvas)', '    TvPage(title="Explore",subtitle="Find your next favourite.") {\n        when (canvas)')
+patch(p,'focusKey = "artists/${a.browseId}")','focusKey = "artists/${a.browseId}",entryFocus=a==c.artists.firstOrNull())')
 p=tv('TvSearch')
 patch(p,'Text("Search", style = TvType.Headline)','Text("What sounds good?", style = TvType.Headline)')
 patch(p,'TvPillButton("Explore",','TvPillButton("Browse genres",')

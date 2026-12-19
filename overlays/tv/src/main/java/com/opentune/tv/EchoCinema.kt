@@ -49,10 +49,10 @@ internal fun EchoCinemaRail(nav:TvNav,current:Dest,focus:CinemaRailFocus,onFocus
     val selected=destinations.firstOrNull {it.dest==root}?.name ?: if(root==Dest.Settings) "Profile" else "Home"
     focus.selected=selected
     val account by AccountStore.account.collectAsState()
-    BoxWithConstraints(Modifier.fillMaxHeight()) {
+    BoxWithConstraints(Modifier.fillMaxHeight().testTag("echo-tv-navigation")) {
     val compact=maxHeight<440.dp
     Column(Modifier.width(if(expanded) 166.dp else 78.dp).fillMaxHeight().padding(start=18.dp,end=8.dp,top=if(compact) 18.dp else 25.dp,bottom=if(compact) 8.dp else 12.dp)
-        .onFocusChanged {expanded=it.hasFocus}.focusGroup().testTag("echo-tv-navigation"),verticalArrangement=Arrangement.spacedBy(if(compact) 3.dp else 5.dp)) {
+        .onFocusChanged {expanded=it.hasFocus}.focusGroup(),verticalArrangement=Arrangement.spacedBy(if(compact) 3.dp else 5.dp)) {
         EchoTvBrand(Modifier.padding(start=8.dp,bottom=if(compact) 10.dp else 14.dp).testTag("echo-tv-brand"),showWordmark=expanded)
         destinations.forEach {d->
             val requester=remember(d.name) {FocusRequester()}

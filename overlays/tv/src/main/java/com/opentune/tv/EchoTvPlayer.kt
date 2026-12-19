@@ -33,7 +33,7 @@ internal fun EchoTvPlayerBody(nav:TvNav,song:Song) {
     var jumps by remember {mutableIntStateOf(0)}
     val input=androidx.compose.ui.platform.LocalInputModeManager.current.inputMode
     LaunchedEffect(pairing,timer,pane,input) {
-        if(!pairing && !timer) {withFrameNanos { };runCatching {when(pane) {"Play on"->devicesEntry.requestFocus();"Queue"->Unit;else->if(pane.isBlank() && returning.isNotBlank()) {when(returning) {"Queue"->queueButton;"Lyrics"->lyricsButton;else->devicesButton}.requestFocus();returning=""} else play.requestFocus()}}}
+        if(!pairing && !timer) {withFrameNanos { };runCatching {when(pane) {"Play on"->devicesEntry.requestFocus();"Queue"->Unit;"Lyrics"->lyricsButton.requestFocus();else->if(pane.isBlank() && returning.isNotBlank()) {when(returning) {"Queue"->queueButton;"Lyrics"->lyricsButton;else->devicesButton}.requestFocus();returning=""} else play.requestFocus()}}}
     }
     BackHandler(enabled=pane.isNotBlank()) {returning=pane;pane=""}
     if(pairing) {BackHandler {pairing=false};PairWithPhonePanel(nav.remote) {pairing=false};return}

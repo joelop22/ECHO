@@ -79,7 +79,8 @@ class EchoCinemaTest {
         compose.onNodeWithContentDescription("Play").assertDoesNotExist()
         compose.onNodeWithTag("echo-tv-mini-player").assertDoesNotExist()
         val b=capture("cinema-night-black")
-        for(y in 0 until b.height step 5) for(x in 0 until b.width step 5) assertEquals("Black night contains a visible pixel at $x,$y",android.graphics.Color.BLACK,b.getPixel(x,y))
+        val pixels=IntArray(b.width*b.height);b.getPixels(pixels,0,b.width,0,0,b.width,b.height)
+        assertTrue("Black night contains visible pixels",pixels.all {it==android.graphics.Color.BLACK})
         b.recycle()
     }
     @Test fun artworkNightIsCenteredAndBrightnessReallyDimsIt() {
