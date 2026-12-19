@@ -21,7 +21,7 @@ describe('automatic account device discovery', () => {
     const read=vi.fn().mockResolvedValueOnce(null).mockResolvedValue('other-device-won');
     const {d,adopt,write}=make(read);
     d.start('account-A');await vi.advanceTimersByTimeAsync(0);
-    expect(write).toHaveBeenCalledWith('fresh-account-group',false);
+    expect(write).toHaveBeenCalledWith('fresh-account-group',false,'account-A');
     expect(adopt).toHaveBeenCalledWith('other-device-won','account-A');
   });
   it('rejects stale account responses after a switch and cancels retries after sign-out', async()=>{

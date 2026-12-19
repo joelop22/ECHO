@@ -323,3 +323,20 @@ patch(p,"describe('sessions', () => {", """describe('sessions', () => {
       await eventually('phone controls TV', () => !tv!.s.playing);
     } finally { phone!.session.stop(); tv!.session.stop(); }
   });""")
+
+# Carry the requesting identity across dispatcher/import boundaries too: a stale
+# write must not silently capture the next account when it finally starts.
+p='core/src/main/java/com/opentune/data/connect/Connect.kt'
+patch(p,'read = { withContext(Dispatchers.IO) { ConnectAccountSync.read()?.encoded } }', 'read = { owner -> withContext(Dispatchers.IO) { ConnectAccountSync.read(owner)?.encoded } }')
+patch(p,'write = { group, replace -> withContext(Dispatchers.IO) {', 'write = { group, replace, owner -> withContext(Dispatchers.IO) {')
+patch(p,'ConnectAccountSync.write(ConnectGroup.parse(group)!!, replace)', 'ConnectAccountSync.write(ConnectGroup.parse(group)!!, replace, owner)')
+p='core/src/main/java/com/opentune/data/connect/ConnectAccountSync.kt'
+patch(p,'suspend fun read(): ConnectGroup? {\n        val owner = identity()', 'suspend fun read(owner: String? = identity()): ConnectGroup? {')
+patch(p,'suspend fun write(group: ConnectGroup, replace: Boolean = true) {\n        val owner = identity()', 'suspend fun write(group: ConnectGroup, replace: Boolean = true, owner: String? = identity()) {')
+p='web/app/src/connect/connect.ts'
+patch(p,"read: async () => (await import('./accountSync')).readSecret()", "read: async (owner) => (await import('./accountSync')).readSecret(owner)")
+patch(p,'write: async (group, replace) => {', 'write: async (group, replace, owner) => {')
+patch(p,"(await import('./accountSync')).write(value, replace)", "(await import('./accountSync')).write(value, replace, owner)")
+p='web/app/src/connect/accountSync.ts'
+patch(p,'export async function readSecret(): Promise<string | null> {\n  const identity = account();', 'export async function readSecret(identity: string = account()): Promise<string | null> {\n  checkAccount(identity);')
+patch(p,'export async function write(group: ConnectGroup, replace = true): Promise<void> {\n  const identity = account();', 'export async function write(group: ConnectGroup, replace = true, identity: string = account()): Promise<void> {\n  checkAccount(identity);')

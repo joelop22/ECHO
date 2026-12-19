@@ -17,8 +17,8 @@ internal class AccountDeviceDiscovery(
     private val scope: CoroutineScope,
     private val current: () -> String?,
     private val fresh: () -> String,
-    private val read: suspend () -> String?,
-    private val write: suspend (String, Boolean) -> Unit,
+    private val read: suspend (String) -> String?,
+    private val write: suspend (String, Boolean, String) -> Unit,
     private val adopt: (String, String) -> Unit,
     private val pollMs: Long = 60_000,
     private val retryMs: Long = 2_000,
@@ -60,16 +60,16 @@ internal class AccountDeviceDiscovery(
                     _status.value = "Finding your account's devices…"
                     serial.withLock {
                         withTimeout(60_000) {
-                            val kept = if (replace) null else read()
+                            val kept = if (replace) null else read(identity)
                             if (!valid()) return@withTimeout
                             val group = kept ?: run {
                                 val candidate = if (replace) current() ?: fresh() else fresh()
-                                write(candidate, replace)
+                                write(candidate, replace, identity)
                                 // A simultaneous first sign-in can create another account record.
                                 // Re-read the canonical record rather than assuming our write won.
                                 delay(settleMs)
                                 if (!valid()) return@withTimeout
-                                read() ?: error("Account discovery is not visible yet")
+                                read(identity) ?: error("Account discovery is not visible yet")
                             }
                             if (!valid()) return@withTimeout
                             adopt(group, identity)

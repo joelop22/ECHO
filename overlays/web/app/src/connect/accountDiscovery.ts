@@ -9,8 +9,8 @@ export class AccountDeviceDiscovery {
   constructor(private readonly io: {
     current: () => string | null;
     fresh: () => Promise<string>;
-    read: () => Promise<string | null>;
-    write: (group: string, replace: boolean) => Promise<void>;
+    read: (identity: string) => Promise<string | null>;
+    write: (group: string, replace: boolean, identity: string) => Promise<void>;
     adopt: (group: string, identity: string) => void;
     status: (message: string) => void;
     pollMs?: number;
@@ -43,15 +43,15 @@ export class AccountDeviceDiscovery {
       let next = this.io.pollMs ?? 60_000;
       let replace = push;
       try {
-        const kept = push ? null : await this.io.read();
+        const kept = push ? null : await this.io.read(identity);
         if (!valid()) return;
         let group = kept;
         if (!group) {
           const candidate = push ? this.io.current() ?? await this.io.fresh() : await this.io.fresh();
           if (!valid()) return;
-          await this.io.write(candidate, push);
+          await this.io.write(candidate, push, identity);
           if (!valid()) return;
-          group = await this.io.read();
+          group = await this.io.read(identity);
           if (!group) throw new Error('The account record is not visible yet');
         }
         if (!valid()) return;
