@@ -209,6 +209,23 @@ private fun EchoTvAbout(page:String,onBack:()->Unit,open:(String)->Unit) {
         } else if(page=="Licenses") {
             item {EchoTvPanel(Modifier.safeSides().fillMaxWidth()) {Text("GNU General Public License v3",style=TvType.Title);Text("ECHO is based on Opentune by justshivv and contributors. Original copyright and third-party notices are retained.",style=TvType.Body);TvPillButton("View license",{browser("https://github.com/joelop22/ECHO/blob/main/LICENSE")});TvPillButton("Upstream source",{browser("https://github.com/justshivv/Opentune")})}}
         } else if(page=="Privacy") item {EchoTvPanel(Modifier.safeSides().fillMaxWidth()) {Text("Your library and settings are stored on this device. Music streaming and connected-device features contact their respective services. Account handoff requires your approval.",style=TvType.Body)}}
-        else item {EchoTvPanel(Modifier.safeSides().fillMaxWidth()) {Text("ECHO TV $version",style=TvType.Title);Text("Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",style=TvType.Body);val view by Connect.view.collectAsState();Text("Connected relays: ${view?.relays ?: 0}",style=TvType.Meta)}}
+        else {
+            item {EchoTvPanel(Modifier.safeSides().fillMaxWidth()) {
+                Text("ECHO TV $version",style=TvType.Title)
+                Text("Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",style=TvType.Body)
+            }}
+            item {EchoTvDiagnosticReport(context)}
+        }
+    }
+}
+
+@Composable
+private fun EchoTvDiagnosticReport(context:android.content.Context) {
+    val report by produceState<List<String>?>(null,context) {
+        value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {echoTvDiagnostics(context)}
+    }
+    Column(Modifier.safeSides(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        report?.forEach {part->Text(part,style=TvType.Meta,color=TvColors.TextDim)} ?: Text("Reading diagnostics…",style=TvType.Meta)
+        Text("Photograph this report if playback stops or the app closes again.",style=TvType.Meta)
     }
 }

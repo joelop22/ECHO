@@ -153,7 +153,7 @@ internal fun EchoCinemaLyrics(words:Words,position:Long,duration:Long,modifier:M
                 val window=echoLyricWindow(words.lyrics,position,duration)
                 val ui by AppSettings.ui.collectAsState()
                 val prefs by EchoTvPreferences.state.collectAsState()
-                val blurred=ui.blurLyrics && !ui.reduceBlur && !ui.liteMode && android.os.Build.VERSION.SDK_INT>=31
+                val blurred=ui.blurLyrics && !ui.reduceBlur && !ui.liteMode && !prefs.performance && android.os.Build.VERSION.SDK_INT>=31
                 listOf(window.previous,window.current.ifBlank {"♪"},window.next).forEachIndexed {offset,line->
                     key(window.index+offset-1) {
                         val active=offset==1

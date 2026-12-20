@@ -47,11 +47,11 @@ jobs:
           fi
       - name: Build installable APK
         working-directory: source
-        run: ./gradlew --no-daemon --max-workers=2 :tv:assembleDebug
+        run: ./gradlew --no-daemon --max-workers=2 :tv:assembleRelease
       - name: Verify Android signature and application identity
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs source/tv/build/outputs/apk/debug/*.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/tv/build/outputs/apk/debug/*.apk | sed -n '1,5p;/launchable-activity/p;/leanback/p;/touchscreen/p'
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs source/tv/build/outputs/apk/release/*.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/tv/build/outputs/apk/release/*.apk | sed -n '1,5p;/launchable-activity/p;/leanback/p;/touchscreen/p'
       - name: Test TV focus, remote navigation, playback and screens
         if: ${{ !contains(github.event.head_commit.message, '[tv-manifest-only]') }}
         working-directory: source
@@ -59,11 +59,11 @@ jobs:
       - name: Test encrypted TV and phone sign-in
         if: ${{ !contains(github.event.head_commit.message, '[tv-manifest-only]') }}
         working-directory: source
-        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest --tests '*InternetSignInReceiverTest' --tests '*EchoInternetPairingTest' --tests '*AccountDeviceDiscoveryTest' --tests '*ConnectAccountSyncTest' --tests '*EchoAccountDevicesTest' --tests '*WebShareTest'
+        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest --tests '*InternetSignInReceiverTest' --tests '*EchoInternetPairingTest' --tests '*AccountDeviceDiscoveryTest' --tests '*ConnectAccountSyncTest' --tests '*EchoAccountDevicesTest' --tests '*WebShareTest' --tests '*LossyHoldBackTest'
       - name: Name APK and record checksums
         run: |
           mkdir -p dist
-          cp source/tv/build/outputs/apk/debug/*.apk dist/ECHO-TV-0.6.0.apk
+          cp source/tv/build/outputs/apk/release/*.apk dist/ECHO-TV-0.6.1.apk
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -79,6 +79,8 @@ jobs:
           path: |
             source/tv/build/screenshots/
             source/tv/build/reports/tests/testDebugUnitTest/
+            source/tv/build/outputs/mapping/release/configuration.txt
+            source/tv/build/outputs/mapping/release/mapping.txt
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/upload-artifact@v4

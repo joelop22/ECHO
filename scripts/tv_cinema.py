@@ -85,6 +85,7 @@ patch(p,'        item {TvToggleRow("Reduce motion"', '''        item {Column(Mod
             EchoCinemaSlider(prefs.gradient.toFloat(),0f..100f,"Background gradient") {v->EchoTvPreferences.update {it.copy(gradient=v.toInt())}}
         }}
         item {TvToggleRow("Blur surrounding lyrics",AppSettings.ui.collectAsState().value.blurLyrics,{on->AppSettings.updateUi {it.copy(blurLyrics=on)}},Modifier.safeSides(),subtitle="Keep the sung line sharp in the player and Night mode")}
+        item {TvToggleRow("Performance mode",prefs.performance,{on->EchoTvPreferences.update {it.copy(performance=on)}},Modifier.safeSides(),subtitle="Smaller covers and static lyric emphasis; keeps the Cinema layout")}
         item {TvToggleRow("Reduce motion"''')
 # An editing field replaces its focusable pill; keep its real input registered.
 p=tv('TvKitForms')
