@@ -136,7 +136,7 @@ await page.getByRole('switch',{name:'Device connections',exact:true}).uncheck();
 assert.equal(await page.evaluate(async()=>{const {useConnect}=await import('/src/connect/connect.ts');return useConnect.getState().saved.enabled;}),false);
 await page.setViewportSize({width:1280,height:800});
 await page.goto('http://127.0.0.1:5173/#/echo/about');
-assert.ok(await page.getByText('Version 0.6.1',{exact:true}).isVisible());
+await page.getByText('Version 0.6.1',{exact:true}).waitFor({state:'visible'});
 await page.goto('http://127.0.0.1:5173/#/echo/accounts');
 await page.getByRole('button',{name:'Sign in to YouTube Music',exact:true}).click();
 await page.waitForSelector('.echo-auth-qr');
