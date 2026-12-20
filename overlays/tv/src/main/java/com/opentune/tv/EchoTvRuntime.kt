@@ -16,6 +16,11 @@ import com.opentune.data.CrashLog
 internal class EchoShelfFocus {
     val mounted=HashSet<FocusRequester>()
     var last:FocusRequester?=null
+    fun restore():Boolean {
+        val target=last?.takeIf {it in mounted} ?: return false
+        // A node can detach during a lazy layout update before its disposal effect runs.
+        return runCatching {target.requestFocus()}.getOrDefault(false)
+    }
     fun remove(requester:FocusRequester) {
         mounted.remove(requester)
         if(last===requester) last=null
@@ -29,8 +34,7 @@ internal fun Modifier.echoShelfFocus(): Modifier {
     val shelf=LocalEchoShelfFocus.current
     return focusProperties {
         onEnter = {
-            val target=shelf?.last?.takeIf {it in shelf.mounted}
-            if(requestedFocusDirection!=FocusDirection.Enter && target?.requestFocus()==true) cancelFocusChange()
+            if(requestedFocusDirection!=FocusDirection.Enter && shelf?.restore()==true) cancelFocusChange()
         }
     }.focusGroup()
 }

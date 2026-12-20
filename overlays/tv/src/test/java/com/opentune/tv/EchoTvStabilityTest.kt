@@ -63,6 +63,14 @@ class EchoTvStabilityTest {
         compose.onNodeWithText("Outside").performKeyInput {pressKey(Key.DirectionDown)}
         compose.onNodeWithText("Card 3").assertIsFocused()
     }
+    @Test fun aTargetDetachedBeforeItsDisposalFallsBackWithoutCrashing() {
+        val shelf=EchoShelfFocus()
+        val target=androidx.compose.ui.focus.FocusRequester()
+        shelf.mounted.add(target);shelf.last=target
+        assertFalse(shelf.restore())
+        shelf.remove(target)
+        assertNull(shelf.last);assertTrue(shelf.mounted.isEmpty())
+    }
     @Test fun diagnosticsKeepTheFailureTypeWithoutAccountUrlsOrMessages() {
         val trace="""Sun Dec 20 on main
 java.lang.IllegalStateException: secret-account https://example.com/?token=secret
