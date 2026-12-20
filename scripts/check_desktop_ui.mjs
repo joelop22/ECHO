@@ -19,7 +19,7 @@ await page.addInitScript(()=>{
  localStorage.setItem('echo:recent-searches',JSON.stringify(['Northline','Afterglow']));
  window.neptuneDesktop={platform:'win32',onCommand:()=>()=>{},onWindowState:fn=>{fn({focused:true,maximized:false,fullScreen:false});return()=>{}},windowControl:()=>{},subscribe:()=>()=>{},request:async q=>{
   let result=null;
-  if(q.method==='ping')result={version:'0.6.0',protocol:1,browser:'chromium',capabilities:['yt','yt.auth','desktop.phone']};
+  if(q.method==='ping')result={version:'0.6.1',protocol:1,browser:'chromium',capabilities:['yt','yt.auth','desktop.phone']};
   if(q.method==='yt.authState')result={browserSignedIn:false,connected:true,signedIn:false,active:null,accounts:[],problem:null};
   if(q.method==='desktop.phoneSignIn')result={step:'code',link:'opentune://pair/web#sample-public-code',host:'Encrypted internet connection',expiresInMs:120000};
   return {channel:'opentune-bridge',direction:'to-page',protocol:1,id:q.id,ok:true,result};
@@ -56,10 +56,21 @@ for(const [width,height] of [[1920,1080],[1280,800],[900,650]]){
  assert.ok(bounds.mini.bottom<bounds.nav.y,JSON.stringify(bounds));
  assert.ok(bounds.nav.bottom<=height,JSON.stringify(bounds));
  assert.equal(bounds.overflow,false);assert.ok(bounds.hero.width>350);
+ const alignment=await page.evaluate(()=>{
+  const r=s=>document.querySelector(s).getBoundingClientRect();
+  const mini=r('.echo-mini-player'),center=r('.echo-mini-center .echo-transport'),caption=r('.echo-tile-copy'),art=r('.echo-tile-art');
+  return {centerError:Math.abs((center.left+center.right)/2-(mini.left+mini.right)/2),captionBelow:caption.top>=art.bottom-1};
+ });
+ assert.ok(alignment.centerError<42,JSON.stringify(alignment));assert.equal(alignment.captionBelow,true);
  await page.screenshot({path:resolve(out,`home-${width}.png`)});
  console.log(`${width}x${height}: footer and player clear the feed, no page overflow`);
 }
 await page.setViewportSize({width:1280,height:800});
+await page.getByRole('button',{name:'Open queue',exact:true}).click();
+await page.waitForSelector('.echo-side-panel');
+const panel=await page.evaluate(()=>{const a=document.querySelector('.echo-side-panel').getBoundingClientRect(),b=document.querySelector('.echo-desktop-footer').getBoundingClientRect();return {bottom:a.bottom,footer:b.top};});
+assert.ok(panel.bottom<=panel.footer-8,JSON.stringify(panel));
+await page.getByRole('button',{name:'Open queue',exact:true}).click();
 await page.getByRole('button',{name:'Open full player'}).first().click();
 await page.waitForTimeout(900);
 assert.ok(await page.getByRole('dialog',{name:'Now playing',exact:true}).isVisible());
@@ -97,6 +108,33 @@ await page.getByRole('button',{name:'Artwork',exact:true}).click();
 await page.locator('#echo-night-brightness').fill('35');
 assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('echo:desktop:v6')).nightBrightness),35);
 await page.screenshot({path:resolve(out,'appearance.png')});
+await page.goto('http://127.0.0.1:5173/#/settings/devices');
+await page.waitForSelector('.echo-device-layout');
+await page.waitForTimeout(100);
+assert.ok(await page.locator('.echo-device-page .echo-header').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('#scrollable-page').getBoundingClientRect().top), 'A new device page must start at its heading');
+await page.evaluate(async()=>{
+ const {useConnect}=await import('/src/connect/connect.ts');
+ const saved=useConnect.getState().saved;
+ useConnect.setState({saved:{...saved,name:'Studio PC',enabled:true,accountSync:true},discoveryStatus:'Your account is connected.',view:{myId:saved.id,myName:'Studio PC',relays:2,activeId:saved.id,pending:[],devices:[{id:'phone-fixture',name:'Joel’s phone',form:'phone',lastSeen:Date.now(),receivedAt:Date.now(),since:0,state:null}]}});
+});
+await page.waitForSelector('.echo-device-card.is-playing');
+for(const [width,height] of [[1920,1080],[1280,800],[900,650]]) {
+ await page.setViewportSize({width,height});await page.evaluate(()=>document.querySelector('#scrollable-page').scrollTop=0);await page.waitForTimeout(80);
+ const device=await page.evaluate(()=>{
+  const list=document.querySelector('.echo-device-list').getBoundingClientRect(),prefs=document.querySelector('.echo-device-preferences').getBoundingClientRect();
+  const card=document.querySelector('.echo-device-card');const b=card.getBoundingClientRect();
+  return {overlap:list.left<prefs.right&&list.right>prefs.left&&list.top<prefs.bottom&&list.bottom>prefs.top,radius:parseFloat(getComputedStyle(card).borderTopLeftRadius),cardWidth:b.width,overflow:document.documentElement.scrollWidth>innerWidth,activeTabs:document.querySelectorAll('.echo-capsule a[aria-current="page"]').length};
+ });
+ assert.equal(device.overlap,false,JSON.stringify(device));assert.equal(device.overflow,false);assert.ok(device.radius>=18);assert.equal(device.activeTabs,0);
+ await page.screenshot({path:resolve(out,`devices-${width}.png`)});
+}
+await page.getByRole('textbox',{name:'Device name',exact:true}).fill('Listening room PC');await page.getByRole('textbox',{name:'Device name',exact:true}).press('Enter');
+assert.equal(await page.evaluate(async()=>{const {useConnect}=await import('/src/connect/connect.ts');return useConnect.getState().saved.name;}),'Listening room PC');
+await page.getByText('Connect with a link',{exact:true}).click();await page.getByRole('textbox',{name:'Device link',exact:true}).fill('invalid fixture');await page.getByRole('button',{name:'Connect',exact:true}).click();
+assert.ok(await page.getByRole('alert').filter({hasText:'That is not a device link.'}).isVisible());
+await page.getByRole('switch',{name:'Device connections',exact:true}).uncheck();
+assert.equal(await page.evaluate(async()=>{const {useConnect}=await import('/src/connect/connect.ts');return useConnect.getState().saved.enabled;}),false);
+await page.setViewportSize({width:1280,height:800});
 await page.goto('http://127.0.0.1:5173/#/echo/accounts');
 await page.getByRole('button',{name:'Sign in to YouTube Music',exact:true}).click();
 await page.waitForSelector('.echo-auth-qr');
