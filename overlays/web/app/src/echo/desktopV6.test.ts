@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import {beforeEach,describe,it,expect} from 'vitest';
-import {choosePlaylist,desktopFeatures,mergeRecent,readRecent,saveRecent,useDesktopFeatures} from './desktopV6';
+import {choosePlaylist,desktopFeatures,mergeRecent,readRecent,saveRecent,useDesktopFeatures,nightLineIndex} from './desktopV6';
 import type {MusicItem} from '@/data/music/types';
 const playlist=(id:string,title:string,kind:MusicItem['kind']='playlist'):MusicItem=>({kind,id,title,subtitle:'',artists:[],album:null,thumbnail:null,wide:false,durationSec:null,explicit:false});
 beforeEach(()=>localStorage.clear());
@@ -11,4 +11,9 @@ describe('Desktop 0.6 behaviour',()=>{
  it('clears saved searches and restores without discarding newer searches',()=>{saveRecent(['Northline','Afterglow']);const before=readRecent();saveRecent([]);expect(readRecent()).toEqual([]);saveRecent(['northline','New song']);saveRecent(mergeRecent(readRecent(),before));expect(readRecent()).toEqual(['northline','New song','Afterglow']);});
  it('migrates absent preferences and clamps malformed night brightness',()=>{expect(desktopFeatures(null)).toEqual({nightMode:'Lyrics',nightBrightness:25,lyricBlur:true});expect(desktopFeatures({nightMode:'old',nightBrightness:Infinity}).nightMode).toBe('Lyrics');expect(desktopFeatures({nightBrightness:0}).nightBrightness).toBe(5);expect(desktopFeatures({nightBrightness:999}).nightBrightness).toBe(100);});
  it('persists Night selection, brightness and lyric blur',()=>{useDesktopFeatures.getState().update({nightMode:'Black screen',nightBrightness:40,lyricBlur:false});expect(desktopFeatures(JSON.parse(localStorage.getItem('echo:desktop:v6')!))).toEqual({nightMode:'Black screen',nightBrightness:40,lyricBlur:false});});
+});
+
+describe('Night lyric timing',()=>{
+ it('follows seeks, track introduction and exact synced line boundaries',()=>{const lines=[{timeMs:1000},{timeMs:4000},{timeMs:8000}];expect(nightLineIndex(lines,true,0,12000)).toBe(-1);expect(nightLineIndex(lines,true,4500,12000)).toBe(1);expect(nightLineIndex(lines,true,8000,12000)).toBe(2);expect(nightLineIndex(lines,true,1500,12000)).toBe(0);});
+ it('advances untimed lyrics approximately without running past the last line',()=>{const lines=[{timeMs:0},{timeMs:0},{timeMs:0}];expect(nightLineIndex(lines,false,6000,12000)).toBe(1);expect(nightLineIndex(lines,false,12000,12000)).toBe(2);});
 });

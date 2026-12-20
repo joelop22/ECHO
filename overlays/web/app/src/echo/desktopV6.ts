@@ -20,3 +20,8 @@ export function choosePlaylist(items:readonly MusicItem[],previous:string|null,s
  return pool.find(x=>`${x.kind}:${x.id}`===previous)??pool[Math.floor(Math.max(0,Math.min(.999999,seed))*pool.length)];
 }
 export const homeChoices=new Map<string,{id:string|null;seed:number}>();
+
+export function nightLineIndex(lines:readonly {timeMs:number}[],synced:boolean,position:number,duration:number):number {
+ if(!synced)return duration>0?Math.floor(Math.max(0,Math.min(.999999,position/duration))*lines.length):0;
+ return lines.findLastIndex(line=>line.timeMs<=position);
+}
