@@ -17,6 +17,7 @@ patch(tv('TvApp'),'.crossfade(100)', '.crossfade(false)')
 for name in ('TvKit','TvSearch'):
  p=r/tv(name);s=p.read_text();assert '.focusRestorer()' in s
  p.write_text(s.replace('.focusRestorer()', '.echoShelfFocus()').replace('import androidx.compose.ui.focus.focusRestorer\n',''))
+patch(tv('TvKit'),'import androidx.compose.runtime.Composable','import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.collectAsState')
 patch(tv('TvKit'),'val request = remember(url, px) {\n                ImageRequest.Builder(context).data(artUrl(url, px)).size(px).crossfade(false).build()', '''val preferences by EchoTvPreferences.state.collectAsState()
             val pixels=if(preferences.performance) minOf(px,if(px>TvArt.Row) 480 else 256) else px
             val request = remember(url, pixels) {
