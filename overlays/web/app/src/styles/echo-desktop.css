@@ -118,7 +118,7 @@ html,body,#root,.echo-app-shell,.echo-full-player {background:var(--echo-canvas)
 .echo-full-player.echo-night-player[open] {padding:0!important;gap:0;background:#000!important}
 .echo-night-view {position:relative;width:100%;height:100%;background:#000;outline:none!important;overflow:hidden}
 .echo-night-view[data-mode="Black screen"] {cursor:none}
-.echo-night-content {position:absolute;inset:0;background:var(--echo-canvas);pointer-events:none}
+.echo-night-content {--echo-night-inset:100px;position:absolute;inset:0;background:var(--echo-canvas);pointer-events:none}
 .echo-night-artwork {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;box-sizing:border-box;text-align:center}
 .echo-night-artwork>.echo-art {width:min(48vh,360px);height:min(48vh,360px);object-fit:cover;border-radius:22px}
 .echo-night-artwork h1 {font-size:clamp(24px,3vw,38px);line-height:1.2;margin:0;max-width:65%;overflow-wrap:anywhere}
@@ -128,6 +128,6 @@ html,body,#root,.echo-app-shell,.echo-full-player {background:var(--echo-canvas)
 .echo-night-track>div {min-width:0}
 .echo-night-track strong,.echo-night-track small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;font-size:14px}
 .echo-night-track small {font-size:12px;color:#a8b8c0;margin-top:4px}
-.echo-night-lyrics {position:absolute;inset:110px 12% 45px;display:flex;flex-direction:column;min-height:0;text-align:center}
-@media(max-height:650px) {.echo-full-player[open] {gap:12px}.echo-player-main-nav {display:none}.echo-player-controls {padding:10px 20px}.echo-night-track {top:24px;left:28px}.echo-night-lyrics {inset:88px 10% 24px}}
+.echo-night-lyrics {position:absolute;inset:var(--echo-night-inset) 12%;display:flex;flex-direction:column;min-height:0;text-align:center}
+@media(max-height:650px) {.echo-full-player[open] {gap:12px}.echo-player-main-nav {display:none}.echo-player-controls {padding:10px 20px}.echo-night-track {top:24px;left:28px}.echo-night-content {--echo-night-inset:80px}.echo-night-lyrics {inset:var(--echo-night-inset) 10%}}
 @media(prefers-reduced-motion:reduce) {.echo-night-view * {scroll-behavior:auto!important}}

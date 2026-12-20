@@ -70,7 +70,7 @@ await page.getByRole('button',{name:'Night',exact:true}).click();
 await page.waitForSelector('.echo-night-view[data-mode="Lyrics"]');
 await page.waitForFunction(()=>document.querySelector('am-lyrics[data-night]')?.shadowRoot?.querySelectorAll('.lyrics-line').length>1);
 await page.evaluate(async()=>{const el=document.querySelector('am-lyrics[data-night]');el.currentTime=4500;await el.updateComplete;});
-await page.waitForTimeout(500);
+await page.waitForFunction(()=>{const el=document.querySelector('am-lyrics[data-night]')?.shadowRoot?.querySelector('.lyrics-line.active');if(!el)return false;const b=el.getBoundingClientRect();return Math.abs((b.top+b.bottom)/2-innerHeight/2)<65;});
 const blur=await page.evaluate(()=>{const el=document.querySelector('am-lyrics[data-night]');const root=el.shadowRoot;const active=root.querySelector('.lyrics-line.active');const other=root.querySelector('.lyrics-line:not(.active):not(.pre-active):not(.lyrics-gap)');return {enabled:el.hasAttribute('data-echo-blur'),active:active?getComputedStyle(active).filter:null,other:other?getComputedStyle(other).filter:null};});
 assert.equal(blur.enabled,true);assert.equal(blur.active,'none');assert.notEqual(blur.other,'none');
 await page.screenshot({path:resolve(out,'night-lyrics.png')});

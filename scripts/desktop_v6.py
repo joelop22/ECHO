@@ -14,7 +14,7 @@ change(p,'sheet.replaceSync(HIDE_FOOTER + FAR_LINES + FULL_SIZE);', '''sheet.rep
 :host([data-echo-blur]) .lyrics-line:not(.active):not(.pre-active):not(.lyrics-gap) {filter:blur(2px);transition:filter .26s ease,opacity .26s ease;}
 :host([data-echo-blur]) .lyrics-line.active,:host([data-echo-blur]) .lyrics-line.pre-active {filter:none!important;}
 :host(:not([data-echo-blur])) .lyrics-line {filter:none!important;}
-:host([data-night]) .lyrics-container {--lyrics-scroll-padding-top:45%;text-align:center;}
+:host([data-night]) .lyrics-container {--lyrics-scroll-padding-top:47%;text-align:center;padding-top:calc(50vh - var(--echo-night-inset,100px) - var(--opentune-lyric-size,34px) * .6);padding-bottom:50vh;}
 :host([data-night]) .lyrics-line {text-align:center;transform-origin:center;}
 :host([data-night]) .lyrics-toolbar,:host([data-night]) .lyrics-header {display:none!important;}
 `);''')
