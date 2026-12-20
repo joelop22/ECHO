@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react';
+import { choosePlaylist, homeChoices } from '@/echo/desktopV6';
+import { useSpotifyAuth, useSpotifySignedIn } from '@/extension/useSpotifyAuth';
+import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { Link } from 'react-router';
 import { ChevronRight, Headphones, ListMusic, Play, RefreshCw, UserRound } from 'lucide-react';
 import { EchoArtwork, EchoHeader, EchoGlass, useEchoName } from '@/echo/design';
@@ -22,11 +26,19 @@ function Tile({item}:{item:MusicItem}) {
 export default function EchoHomePage() {
   const home=useHome(), history=useLibrary('recent'), {missing}=useYouTubeReady(), name=useEchoName(), signedIn=useSignedIn();
   const now=useShownNowPlaying(), queue=usePlayer(s=>s.queue), index=usePlayer(s=>s.index);
-  const shelves=home.data?.pages.flatMap(p=>p.data)??[], all=shelves.flatMap(s=>s.items), hero=all.find(i=>i.kind==='playlist')??all[0];
+  const spotify=useSpotifyPlaylists(),spotifySigned=useSpotifySignedIn(),auth=useSpotifyAuth();
+  const account=name+'|'+(auth.state==='ready'&&auth.auth.signedIn?auth.auth.user?.name:'');
+  const [,refreshChoice]=useState(0);
+  const choice=homeChoices.get(account)??{id:null,seed:Math.random()};
+  const shelves=home.data?.pages.flatMap(p=>p.data)??[],all=shelves.flatMap(s=>s.items);
+  const candidates:MusicItem[]=[...all.filter(x=>x.kind==='playlist'&&!/replay mix/i.test(x.title)),...(spotifySigned?spotify.data??[]:[]).filter(x=>x.id!=='liked').map(x=>({kind:'spotify-playlist' as const,id:x.id,title:x.name,subtitle:x.owner??'Spotify',thumbnail:x.imageUrl,artists:[],album:null,wide:false,durationSec:null,explicit:false}))];
+  const hero=choosePlaylist(candidates,choice.id,choice.seed);
+  useEffect(()=>{homeChoices.set(account,{id:hero?`${hero.kind}:${hero.id}`:null,seed:choice.seed});},[account,hero?.kind,hero?.id,choice.seed]);
+  const refresh=()=>{homeChoices.set(account,{id:null,seed:Math.random()});refreshChoice(x=>x+1);void home.refetch();if(spotifySigned)void spotify.refetch();};
   const recent=history.data?.pages.flatMap(p=>p.data.tracks).filter((t,i,a)=>a.findIndex(x=>x.videoId===t.videoId)===i).slice(0,8)??[];
   const hour=new Date().getHours(), greeting=hour<5?'Late night':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
   return <section className="echo-page echo-home echo-desktop-home">
-    <EchoHeader title={`${greeting},\n${name==='Your ECHO'?'your space':name.split(' ')[0]}.`}><button className="echo-icon" aria-label="Refresh recommendations" disabled={home.isFetching} onClick={()=>void home.refetch()}><RefreshCw size={18}/></button></EchoHeader>
+    <EchoHeader title={`${greeting},\n${name==='Your ECHO'?'your space':name.split(' ')[0]}.`}><button className="echo-icon" aria-label="Refresh recommendations" disabled={home.isFetching} onClick={refresh}><RefreshCw size={18}/></button></EchoHeader>
     <div className="echo-desktop-home-grid"><div className="echo-home-feed">
       {hero && <div className="echo-desktop-hero"><svg className="echo-hero-definitions" aria-hidden="true"><defs><clipPath id="echo-desktop-hero-curve" clipPathUnits="objectBoundingBox"><path d={heroCurve}/></clipPath></defs></svg><EchoArtwork src={hero.thumbnail}/><svg className="echo-hero-outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d={heroCurve} fill="none" stroke="rgba(220,238,240,.38)" strokeWidth="1" vectorEffect="non-scaling-stroke"/></svg><div className="echo-desktop-hero-copy"><span>YOUR NEXT SOUNDTRACK</span><h2>{hero.title}</h2><p>{hero.subtitle || 'A little space for the music you love.'}</p></div>{hrefFor(hero) ? <Link to={hrefFor(hero)!} className="echo-round echo-glass" aria-label={`Open ${hero.title}`}><Play size={22}/></Link> : <button className="echo-round echo-glass" aria-label={`Play ${hero.title}`} onClick={()=>playTrack(hero)}><Play size={22}/></button>}</div>}
       {missing ? <NeedsExtension/> : home.isError&&!home.data ? <LoadError error={home.error} onRetry={()=>void home.refetch()}/> : !home.data ? <HomeSkeleton heading={false}/> : null}

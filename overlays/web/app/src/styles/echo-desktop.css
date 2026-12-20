@@ -105,3 +105,29 @@
 
 .echo-hero-definitions { position:absolute; width:0; height:0; pointer-events:none; }
 .echo-desktop-hero > .echo-hero-outline { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
+
+/* 0.6: one quiet canvas, preserving the approved desktop glass layout. */
+:root {--echo-canvas:linear-gradient(135deg,#07090b 0%,#111519 52%,#090c0f 100%)}
+html,body,#root,.echo-app-shell,.echo-full-player {background:var(--echo-canvas)!important}
+#scrollable-page,main[data-tint],.ot-page,[data-full-screen],.echo-desktop-footer,.echo-window-bar {background:transparent!important}
+.echo-full-player::backdrop {background:#07090b}
+.echo-text-button,.echo-search-undo button {border:0;background:none;color:#dce9e9;cursor:pointer;font:inherit;text-decoration:underline;padding:8px 10px}
+.echo-search-undo {display:flex;align-items:center;gap:16px;margin:18px 0;color:#b9c5cb;font-size:13px}
+.echo-night-settings {border:0;border-top:1px solid #ffffff20;margin:24px 0;padding:22px 0}
+.echo-night-settings legend {font-size:19px;font-weight:500;padding:0 10px 0 0}
+.echo-full-player.echo-night-player[open] {padding:0!important;gap:0;background:#000!important}
+.echo-night-view {position:relative;width:100%;height:100%;background:#000;outline:none!important;overflow:hidden}
+.echo-night-view[data-mode="Black screen"] {cursor:none}
+.echo-night-content {position:absolute;inset:0;background:var(--echo-canvas);pointer-events:none}
+.echo-night-artwork {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;box-sizing:border-box;text-align:center}
+.echo-night-artwork>.echo-art {width:min(48vh,360px);height:min(48vh,360px);object-fit:cover;border-radius:22px}
+.echo-night-artwork h1 {font-size:clamp(24px,3vw,38px);line-height:1.2;margin:0;max-width:65%;overflow-wrap:anywhere}
+.echo-night-artwork p {margin:0;color:#adbbc2;font-size:17px}
+.echo-night-track {position:absolute;left:40px;top:32px;display:flex;align-items:center;gap:12px;max-width:42%;z-index:2}
+.echo-night-track>.echo-art {width:46px;height:46px;object-fit:cover;border-radius:9px}
+.echo-night-track>div {min-width:0}
+.echo-night-track strong,.echo-night-track small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;font-size:14px}
+.echo-night-track small {font-size:12px;color:#a8b8c0;margin-top:4px}
+.echo-night-lyrics {position:absolute;inset:110px 12% 45px;display:flex;flex-direction:column;min-height:0;text-align:center}
+@media(max-height:650px) {.echo-full-player[open] {gap:12px}.echo-player-main-nav {display:none}.echo-player-controls {padding:10px 20px}.echo-night-track {top:24px;left:28px}.echo-night-lyrics {inset:88px 10% 24px}}
+@media(prefers-reduced-motion:reduce) {.echo-night-view * {scroll-behavior:auto!important}}

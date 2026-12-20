@@ -132,4 +132,13 @@ The current TV lyric line stays sharp while adjacent lines soften with animated 
 
 The phone retains its existing layout, typography, capsule navigation and player. Its only changes are the subtle gradient, Clear all with Undo for recent searches, and the existing Home hero's playlist selection: prefer an available Spotify Daily Mix; otherwise choose an available Spotify or YouTube Music playlist. The choice stays stable during browsing until refresh. No placeholder Daily Mix is invented when a service supplies none.
 
-Android and TV are version 0.6.0 (code 13). The Windows release remains 0.5.1. CI builds and signs both APKs, runs the app/TV interaction suites and existing core interoperability checks. Simulated remote tests and rendered screens do not replace installation and playback checks on the user's TV and phone.
+Android and TV are version 0.6.0 (code 13). The desktop also has a 0.6.0 release, described below. CI builds and signs both APKs, runs the app/TV interaction suites and existing core interoperability checks. Simulated remote tests and rendered screens do not replace installation and playback checks on the user's TV and phone.
+
+
+## Windows 0.6.0
+
+The Windows portable build keeps ECHO's desktop glass layout and native window controls. It adds the same subtle charcoal gradient, a stable Home playlist choice that prefers available Spotify Daily Mix playlists with Spotify/YouTube playlist fallback, and Clear all with Undo for recent searches. Spotify playlists retain the existing YouTube matching and playback behaviour.
+
+The full player adds Night views: centered artwork/title/artist, small corner metadata with centered synced lyrics, or an empty black canvas. Appearance saves the view, brightness (5–100%) and surrounding lyric blur preference. Click or Escape returns to the player without pausing. The black canvas ignores brightness and hides the cursor. Surrounding lyric blur applies to both the normal player and Night lyrics.
+
+Extract the entire Windows x64 ZIP before opening ECHO.exe. The product name, application ID and data location are unchanged, preserving local settings and library. Desktop-only CI runs type checks, regression tests, Chrome layout/Night/search checks and the Windows packaging step. Real account access and physical audio-device playback still require verification on a Windows PC.
