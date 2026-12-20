@@ -19,3 +19,7 @@ a='if (!page || before.key === location.key) return;';b='if (!page || (before.ke
 assert a in s;s=s.replace(a,b,1)
 a='places.current.get(location.key)';b="places.current.get(location.key+'|'+location.pathname)"
 assert a in s;s=s.replace(a,b,1);p.write_text(s)
+
+p=r/'web/app/src/pages/EchoSettingsPage.tsx';s=p.read_text()
+assert 'Version 0.6.0' in s
+p.write_text(s.replace('Version 0.6.0',f'Version {d["version"]}',1))
