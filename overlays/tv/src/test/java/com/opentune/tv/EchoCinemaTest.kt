@@ -169,6 +169,14 @@ class EchoCinemaTest {
         compose.runOnIdle {assertTrue(nav.current is Dest.Local);nav.back()}
         compose.onNodeWithText("Cinema second").assertIsFocused()
     }
+    @Test fun diagnosticsCanBeReadUsingTheRemoteOnACompactTv() {
+        nav.goTab(Dest.Personal("Diagnostics"));show {TvShell(nav)}
+        compose.waitUntil(5000) {compose.onAllNodes(hasText("Heap:",substring=true)).fetchSemanticsNodes().isNotEmpty()}
+        compose.onNode(hasText("Heap:",substring=true)).requestFocus()
+        compose.onNode(hasText("Heap:",substring=true)).assertIsFocused().assertIsDisplayed()
+        compose.onNode(isFocused()).performKeyInput {pressKey(Key.DirectionDown)}
+        compose.onNode(hasText("Performance mode:",substring=true)).assertIsFocused().assertIsDisplayed()
+    }
     @Test fun scheduleUsesOneNightWindowAcrossMidnight() {
         assertNull(EchoNightRules.scheduleWindow(LocalDateTime.parse("2026-12-19T21:59")))
         assertEquals("2026-12-19",EchoNightRules.scheduleWindow(LocalDateTime.parse("2026-12-19T22:00")))

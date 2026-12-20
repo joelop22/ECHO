@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
@@ -200,6 +201,9 @@ internal fun EchoTvPhoneCode(title:String,message:String,link:String?,state:Code
 private fun EchoTvAbout(page:String,onBack:()->Unit,open:(String)->Unit) {
     val context=LocalContext.current
     val version=remember {runCatching {context.packageManager.getPackageInfo(context.packageName,0).versionName}.getOrNull() ?: "0.5.0"}
+    val report by produceState<List<String>>(emptyList(),page) {
+        if(page=="Diagnostics") value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {echoTvDiagnostics(context)}
+    }
     fun browser(url:String) {try {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))} catch(_:Exception) {android.widget.Toast.makeText(context,"No browser is installed on this TV",android.widget.Toast.LENGTH_SHORT).show()}}
     EchoTvSettingsPage(if(page=="About") "About ECHO" else page,"Your sound. Your space.",onBack) {
         if(page=="About") {
@@ -214,18 +218,12 @@ private fun EchoTvAbout(page:String,onBack:()->Unit,open:(String)->Unit) {
                 Text("ECHO TV $version",style=TvType.Title)
                 Text("Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",style=TvType.Body)
             }}
-            item {EchoTvDiagnosticReport(context)}
+            itemsIndexed(report.flatMap {it.lines()}) {index,line->
+                TvSurface({},Modifier.safeSides().fillMaxWidth(),focusKey="diagnostic:$index") {_ ->
+                    Text(line,style=TvType.Meta,color=TvColors.TextDim,modifier=Modifier.padding(12.dp))
+                }
+            }
+            item {TvNote("Photograph the report if playback stops or the app closes again.")}
         }
-    }
-}
-
-@Composable
-private fun EchoTvDiagnosticReport(context:android.content.Context) {
-    val report by produceState<List<String>?>(null,context) {
-        value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {echoTvDiagnostics(context)}
-    }
-    Column(Modifier.safeSides(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        report?.forEach {part->Text(part,style=TvType.Meta,color=TvColors.TextDim)} ?: Text("Reading diagnostics…",style=TvType.Meta)
-        Text("Photograph this report if playback stops or the app closes again.",style=TvType.Meta)
     }
 }
