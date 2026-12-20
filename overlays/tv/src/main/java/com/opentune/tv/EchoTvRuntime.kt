@@ -6,22 +6,31 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import com.opentune.data.CrashLog
 
-/** Restore a still-mounted child, without pinning recycled lazy items in memory. */
+/** Only attached controls are retained; disposing a lazy card releases its requester. */
+internal class EchoShelfFocus {
+    val mounted=HashSet<FocusRequester>()
+    var last:FocusRequester?=null
+    fun remove(requester:FocusRequester) {
+        mounted.remove(requester)
+        if(last===requester) last=null
+    }
+}
+internal val LocalEchoShelfFocus=androidx.compose.runtime.staticCompositionLocalOf<EchoShelfFocus?> {null}
+
+/** Restore a mounted control directly, without lazy-item pinning or recycled-node hashes. */
 @Composable
 internal fun Modifier.echoShelfFocus(): Modifier {
-    val requester = remember { FocusRequester() }
-    return focusRequester(requester).focusProperties {
-        onExit = { requester.saveFocusedChild() }
+    val shelf=LocalEchoShelfFocus.current
+    return focusProperties {
         onEnter = {
-            if (requestedFocusDirection != FocusDirection.Enter && requester.restoreFocusedChild()) cancelFocusChange()
+            val target=shelf?.last?.takeIf {it in shelf.mounted}
+            if(requestedFocusDirection!=FocusDirection.Enter && target?.requestFocus()==true) cancelFocusChange()
         }
     }.focusGroup()
 }

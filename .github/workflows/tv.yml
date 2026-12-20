@@ -45,13 +45,6 @@ jobs:
           if [ ! -f "$ECHO_DEBUG_KEYSTORE" ]; then
             keytool -genkeypair -noprompt -keystore "$ECHO_DEBUG_KEYSTORE" -storepass android -keypass android -alias androiddebugkey -dname 'CN=ECHO Personal, O=ECHO, C=IN' -keyalg RSA -keysize 2048 -validity 10000
           fi
-      - name: Build installable APK
-        working-directory: source
-        run: ./gradlew --no-daemon --max-workers=2 :tv:assembleRelease
-      - name: Verify Android signature and application identity
-        run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs source/tv/build/outputs/apk/release/*.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/tv/build/outputs/apk/release/*.apk | sed -n '1,5p;/launchable-activity/p;/leanback/p;/touchscreen/p'
       - name: Test TV focus, remote navigation, playback and screens
         if: ${{ !contains(github.event.head_commit.message, '[tv-manifest-only]') }}
         working-directory: source
@@ -60,6 +53,13 @@ jobs:
         if: ${{ !contains(github.event.head_commit.message, '[tv-manifest-only]') }}
         working-directory: source
         run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest --tests '*InternetSignInReceiverTest' --tests '*EchoInternetPairingTest' --tests '*AccountDeviceDiscoveryTest' --tests '*ConnectAccountSyncTest' --tests '*EchoAccountDevicesTest' --tests '*WebShareTest' --tests '*LossyHoldBackTest'
+      - name: Build installable APK
+        working-directory: source
+        run: ./gradlew --no-daemon --max-workers=2 :tv:assembleRelease
+      - name: Verify Android signature and application identity
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs source/tv/build/outputs/apk/release/*.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging source/tv/build/outputs/apk/release/*.apk | sed -n '1,5p;/launchable-activity/p;/leanback/p;/touchscreen/p'
       - name: Name APK and record checksums
         run: |
           mkdir -p dist

@@ -50,12 +50,16 @@ class EchoTvStabilityTest {
         }
     }
     @Test fun enteringAnUnchangedShelfRestoresItsMountedChild() {
-        compose.setContent {TvTheme {Column {
+        var input:androidx.compose.ui.input.InputModeManager?=null
+        compose.setContent {input=LocalInputModeManager.current;TvTheme {Column {
             TvPillButton("Outside",{})
             TvShelf("Shelf") {items((1..4).toList(),key={it}) {id->TvPillButton("Card $id",{},Modifier.width(120.dp),focusKey="card:$id")}}
         }}}
+        compose.runOnIdle {input!!.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard)}
         compose.onNodeWithText("Card 3").requestFocus()
+        compose.onNodeWithText("Card 3").assertIsFocused()
         compose.onNodeWithText("Outside").requestFocus()
+        compose.onNodeWithText("Outside").assertIsFocused()
         compose.onNodeWithText("Outside").performKeyInput {pressKey(Key.DirectionDown)}
         compose.onNodeWithText("Card 3").assertIsFocused()
     }

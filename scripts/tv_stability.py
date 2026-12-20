@@ -56,3 +56,26 @@ s=s[:a]+'''internal fun echoLyricWindow(lyrics:Lyrics,position:Long,duration:Lon
 }
 ''' + s[b:];pth.write_text(s)
 print('ECHO TV 0.6.1: release identity, bounded images/audio, safe shelf focus and crash diagnostics')
+
+# Shelf restoration is based on live controls, not reusable lazy-layout node IDs.
+patch(tv('TvKit'),'    val state = remember(req, focusKey) { TvFocusState(req, interactions, focusKey, hover) }', '''    val state = remember(req, focusKey) { TvFocusState(req, interactions, focusKey, hover) }
+    val shelf=LocalEchoShelfFocus.current
+    DisposableEffect(shelf,req) {
+        shelf?.mounted?.add(req)
+        onDispose {shelf?.remove(req)}
+    }''')
+patch(tv('TvKit'),'    val memory = LocalPageMemory.current\n    val click:', '    val memory = LocalPageMemory.current\n    val shelf=LocalEchoShelfFocus.current\n    val click:')
+patch(tv('TvKit'),'                    memory?.focusKey = state.key','                    memory?.focusKey = state.key\n                    shelf?.last=state.requester')
+patch(tv('TvKit'),'CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {\n            LazyRow(', 'CompositionLocalProvider(LocalBringIntoViewSpec provides spec,LocalEchoShelfFocus provides remember {EchoShelfFocus()}) {\n            LazyRow(')
+p=Path(r/tv('TvSearch'));s=p.read_text();a=s.index('private fun RecentSearches(');b=s.index('\n/**',a)
+part=s[a:b];part=part.replace('    Column(Modifier.fillMaxWidth()) {','    CompositionLocalProvider(LocalEchoShelfFocus provides remember {EchoShelfFocus()}) {\n    Column(Modifier.fillMaxWidth()) {',1).rstrip()+'\n}\n'
+s=s[:a]+part+s[b:]
+if 'import androidx.compose.runtime.CompositionLocalProvider' not in s:s=s.replace('import androidx.compose.runtime.Composable','import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.CompositionLocalProvider',1)
+p.write_text(s)
+# Kotlin 2.4 requires R8 >=9.1.29; AGP 8.10's bundled shrinker is older.
+p=r/'build.gradle.kts';s=p.read_text();p.write_text('''buildscript {
+    repositories { google(); mavenCentral(); maven { url = uri("https://storage.googleapis.com/r8-releases/raw") } }
+    dependencies { classpath("com.android.tools:r8:9.1.29") }
+}
+
+'''+s)
