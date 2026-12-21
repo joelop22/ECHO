@@ -58,15 +58,36 @@ jobs:
           path: dist/desktop-ui/
           if-no-files-found: warn
           retention-days: 30
-      - name: Build portable Windows app
+      - name: Build Windows installer
         working-directory: source/web
-        run: pnpm --filter @opentune/desktop dist --win zip --x64
+        run: pnpm --filter @opentune/desktop dist --win nsis --x64
+      - name: Verify installer installs and uninstalls
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem source/web/desktop/release/ECHO-Setup-0.6.2-x64.exe).FullName
+          $installDir = Join-Path $env:LOCALAPPDATA 'ECHO-Installer-Check'
+          $process = Start-Process -FilePath $setup -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer exited with $($process.ExitCode)" }
+          $exe = Join-Path $installDir 'ECHO.exe'
+          if (!(Test-Path $exe)) { throw 'Installed ECHO.exe is missing' }
+          if (!(Test-Path (Join-Path $installDir 'resources/app.asar'))) { throw 'Installed application resources are missing' }
+          $version = (Get-Item $exe).VersionInfo.ProductVersion
+          if ($version -notlike '0.6.2*') { throw "Incorrect installed version: $version" }
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'ECHO.lnk'
+          if (!(Test-Path $shortcut)) { throw 'Start menu shortcut is missing' }
+          $uninstall = Join-Path $installDir 'Uninstall ECHO.exe'
+          if (!(Test-Path $uninstall)) { throw 'Uninstaller is missing' }
+          $remove = Start-Process -FilePath $uninstall -ArgumentList @('/S', "_?=$installDir") -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "Uninstaller exited with $($remove.ExitCode)" }
+          for ($check = 0; $check -lt 30 -and (Test-Path $exe); $check++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path $exe) { throw 'Uninstaller left the application executable behind' }
+          Write-Output 'ECHO 0.6.2 installer: install, version, Start menu shortcut and uninstall verified'
       - name: Package downloads
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Copy-Item source/web/desktop/release/ECHO-*-win-x64.zip dist/
-          Get-ChildItem dist/*.zip | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content dist/SHA256SUMS.txt
+          Copy-Item source/web/desktop/release/ECHO-Setup-*-x64.exe dist/
+          Get-ChildItem dist/*.exe | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: ECHO-Windows

@@ -19,7 +19,7 @@ await page.addInitScript(()=>{
  localStorage.setItem('echo:recent-searches',JSON.stringify(['Northline','Afterglow']));
  window.neptuneDesktop={platform:'win32',onCommand:()=>()=>{},onWindowState:fn=>{fn({focused:true,maximized:false,fullScreen:false});return()=>{}},windowControl:()=>{},subscribe:()=>()=>{},request:async q=>{
   let result=null;
-  if(q.method==='ping')result={version:'0.6.1',protocol:1,browser:'chromium',capabilities:['yt','yt.auth','desktop.phone']};
+  if(q.method==='ping')result={version:'0.6.2',protocol:1,browser:'chromium',capabilities:['yt','yt.auth','desktop.phone']};
   if(q.method==='yt.authState')result={browserSignedIn:false,connected:true,signedIn:false,active:null,accounts:[],problem:null};
   if(q.method==='desktop.phoneSignIn')result={step:'code',link:'opentune://pair/web#sample-public-code',host:'Encrypted internet connection',expiresInMs:120000};
   return {channel:'opentune-bridge',direction:'to-page',protocol:1,id:q.id,ok:true,result};
@@ -46,13 +46,13 @@ await page.evaluate(async()=>{
 });
 await page.waitForSelector('.echo-desktop-hero');
 await page.waitForTimeout(600);
-for(const [width,height] of [[1920,1080],[1280,800],[900,650]]){
+for(const [width,height] of [[1920,1080],[1366,768],[1280,800],[900,650]]){
  await page.setViewportSize({width,height});await page.waitForTimeout(100);
  const bounds=await page.evaluate(()=>{
   const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return{x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height}};
   return {main:r('#scrollable-page'),footer:r('.echo-desktop-footer'),nav:r('.echo-capsule'),mini:r('.echo-mini-player'),hero:r('.echo-desktop-hero'),now:r('.echo-desktop-now'),viewport:[innerWidth,innerHeight],overflow:document.documentElement.scrollWidth>innerWidth};
  });
- assert.ok(bounds.main.bottom<=bounds.footer.y+1,JSON.stringify(bounds));
+ assert.ok(Math.abs(bounds.main.bottom-height)<2 && bounds.main.bottom>bounds.footer.y+100,JSON.stringify(bounds));
  assert.ok(bounds.mini.bottom<bounds.nav.y,JSON.stringify(bounds));
  assert.ok(bounds.nav.bottom<=height,JSON.stringify(bounds));
  assert.equal(bounds.overflow,false);assert.ok(bounds.hero.width>350);
@@ -63,7 +63,15 @@ for(const [width,height] of [[1920,1080],[1280,800],[900,650]]){
  });
  assert.ok(alignment.centerError<42,JSON.stringify(alignment));assert.equal(alignment.captionBelow,true);
  await page.screenshot({path:resolve(out,`home-${width}.png`)});
- console.log(`${width}x${height}: footer and player clear the feed, no page overflow`);
+ const end=await page.evaluate(()=>{
+  const scroll=document.querySelector('#scrollable-page');scroll.scrollTop=scroll.scrollHeight;
+  const last=document.querySelector('.echo-home-main')??document.querySelector('.echo-desktop-home-grid>div');
+  return {content:last.getBoundingClientRect().bottom,footer:document.querySelector('.echo-desktop-footer').getBoundingClientRect().top};
+ });
+ assert.ok(end.content<end.footer,JSON.stringify(end));
+ await page.evaluate(()=>document.querySelector('#scrollable-page').scrollTop=0);
+
+ console.log(`${width}x${height}: page extends behind the floating footer, no page overflow`);
 }
 await page.setViewportSize({width:1280,height:800});
 await page.getByRole('button',{name:'Open queue',exact:true}).click();
@@ -74,7 +82,43 @@ await page.getByRole('button',{name:'Open queue',exact:true}).click();
 await page.getByRole('button',{name:'Open full player'}).first().click();
 await page.waitForTimeout(900);
 assert.ok(await page.getByRole('dialog',{name:'Now playing',exact:true}).isVisible());
-assert.ok(await page.locator('.echo-player-main-nav').isVisible());
+assert.equal(await page.locator('.echo-player-main-nav').count(),0);
+assert.ok(await page.getByRole('button',{name:'Close player',exact:true}).isVisible());
+await page.waitForSelector('am-lyrics');
+// Exercise the real renderer with wrapped non-Latin text and first/middle/last rows.
+await page.evaluate(async()=>{
+ const el=document.querySelector('am-lyrics');
+ const {writeTtml}=await import('/src/lyrics/ttml.ts'),{line}=await import('/src/lyrics/model.ts');
+ const wrapped=['पवनज स्तुति पात्र पावन चरित्र','रवि सोम वर नेत्र रमणीय गात्र पवनज स्तुति पात्र पावन चरित्र','Into the blue'].map((text,i)=>line(i*4000,text,{sungUntilMs:(i+1)*4000}));
+ el.ttml=writeTtml(wrapped);
+ const {usePlayer}=await import('/src/state/player.ts'),{queryClient}=await import('/src/lib/queryClient.ts');
+ const old=queryClient.getQueriesData({queryKey:['lyrics','track0','Blue Hour']})[0];
+ const title='Walk of the Bride - Sita Kalyana Vaibhogame (feat. Harish Sivaramakrishnan, Swamy Seetharaman & TPK)';
+ const key=[...old[0]];key[2]=title;queryClient.setQueryData(key,{...old[1],lines:wrapped,ttml:writeTtml(wrapped)});
+ usePlayer.setState({nowPlaying:{...usePlayer.getState().nowPlaying,title}});
+
+});
+for(const [width,height] of [[1920,1080],[1366,768],[900,650]]){
+ await page.setViewportSize({width,height});
+ for(const ms of [1000,5000,9000]){
+  await page.locator('am-lyrics').evaluate((el,ms)=>{el.currentTime=ms;el._onTimeChanged?.(ms-1000,ms);},ms);
+  await page.waitForTimeout(1600);
+  const lyric=await page.evaluate(()=>{
+   const panel=document.querySelector('.echo-player-panel').getBoundingClientRect(),el=document.querySelector('am-lyrics');
+   const line=el.shadowRoot.querySelector('.lyrics-activest'),b=line?.getBoundingClientRect();
+   const cover=document.querySelector('.echo-player-cover>.echo-art').getBoundingClientRect(),title=document.querySelector('.echo-player-title').getBoundingClientRect(),main=document.querySelector('.echo-player-main').getBoundingClientRect();
+   return {text:line?.textContent,centerError:b?Math.abs((b.top+b.bottom-panel.top-panel.bottom)/2):999,cover:[cover.width,cover.height],titleBottom:title.bottom,mainBottom:main.bottom};
+  });
+  if(ms<8000)assert.ok(lyric.text.includes('पवन'),JSON.stringify(lyric));
+  assert.ok(lyric.centerError<10,JSON.stringify({width,height,ms,...lyric}));
+  assert.ok(Math.abs(lyric.cover[0]-lyric.cover[1])<2,JSON.stringify(lyric));
+  assert.ok(lyric.titleBottom<=lyric.mainBottom+2,JSON.stringify(lyric));
+  if(ms===5000)await page.screenshot({path:resolve(out,`lyrics-wrapped-${width}.png`)});
+ }
+ await page.screenshot({path:resolve(out,`player-${width}.png`)});
+ console.log(`${width}x${height}: wrapped lyrics centered; long title and square artwork fit; no main navigation`);
+}
+await page.setViewportSize({width:1280,height:800});
 await page.screenshot({path:resolve(out,'player.png')});
 await page.emulateMedia({reducedMotion:'no-preference'});
 await page.getByRole('button',{name:'Night',exact:true}).click();
@@ -118,7 +162,7 @@ await page.evaluate(async()=>{
  useConnect.setState({saved:{...saved,name:'Studio PC',enabled:true,accountSync:true},discoveryStatus:'Your account is connected.',view:{myId:saved.id,myName:'Studio PC',relays:2,activeId:saved.id,pending:[],devices:[{id:'phone-fixture',name:'Joel’s phone',form:'phone',lastSeen:Date.now(),receivedAt:Date.now(),since:0,state:null}]}});
 });
 await page.waitForSelector('.echo-device-card.is-playing');
-for(const [width,height] of [[1920,1080],[1280,800],[900,650]]) {
+for(const [width,height] of [[1920,1080],[1366,768],[1280,800],[900,650]]) {
  await page.setViewportSize({width,height});await page.evaluate(()=>document.querySelector('#scrollable-page').scrollTop=0);await page.waitForTimeout(80);
  const device=await page.evaluate(()=>{
   const list=document.querySelector('.echo-device-list').getBoundingClientRect(),prefs=document.querySelector('.echo-device-preferences').getBoundingClientRect();
@@ -136,7 +180,7 @@ await page.getByRole('switch',{name:'Device connections',exact:true}).uncheck();
 assert.equal(await page.evaluate(async()=>{const {useConnect}=await import('/src/connect/connect.ts');return useConnect.getState().saved.enabled;}),false);
 await page.setViewportSize({width:1280,height:800});
 await page.goto('http://127.0.0.1:5173/#/echo/about');
-await page.getByText('Version 0.6.1',{exact:true}).waitFor({state:'visible'});
+await page.getByText('Version 0.6.2',{exact:true}).waitFor({state:'visible'});
 await page.goto('http://127.0.0.1:5173/#/echo/accounts');
 await page.getByRole('button',{name:'Sign in to YouTube Music',exact:true}).click();
 await page.waitForSelector('.echo-auth-qr');
