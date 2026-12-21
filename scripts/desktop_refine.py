@@ -33,6 +33,7 @@ s=s.replace('    const unmounted = new AbortController();','    const unmounted 
 a='      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];';assert a in s
 s=s.replace(a,a+"\n      if(full && host.current) stopCentering=centerFullLyrics(el,host.current.closest<HTMLElement>('.echo-player-panel')??host.current);",1)
 s=s.replace('      unmounted.abort();','      unmounted.abort();\n      stopCentering?.();',1)
+s=s.replace('      const root = el.shadowRoot;','      if (unmounted.signal.aborted || !el.isConnected) return;\n      const root = el.shadowRoot;',1)
 s=s.replace('current line sits a third of the way down.', 'current line is centered vertically in its panel.')
 s=s.replace("--lyrics-scroll-padding-top: 30%", "--lyrics-scroll-padding-top: 50%")
 s=s.replace("  ' --lyrics-scroll-padding-top: 50%; --am-lyrics-inline-padding: 0px; }';", "  ' --lyrics-scroll-padding-top: 50%; --am-lyrics-inline-padding: 0px; }' +\n  ':host([data-full]) .lyrics-line, :host([data-full]) .lyrics-line-container {text-align:center;transform-origin:center;}';")
