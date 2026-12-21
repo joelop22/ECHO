@@ -1,4 +1,4 @@
-"""PC 0.6.2 visual refinement; all playback, account and device protocols stay shared."""
+"""PC 0.6.3 visual refinement; all playback, account and device protocols stay shared."""
 from pathlib import Path
 import json,sys
 r=Path(sys.argv[1])
@@ -7,9 +7,9 @@ p=Path('web/app/src/pages/ConnectSettingsPage.tsx')
 (r/p).write_text((here/'overlays'/p).read_text())
 p=r/'web/app/src/styles/global.css';s=p.read_text();needle="@import './echo-desktop.css';";assert needle in s;p.write_text(s.replace(needle,needle+"\n@import './echo-refined.css';",1))
 p=r/'web/app/src/shell/SidePanel.tsx';s=p.read_text();needle='className={`absolute inset-y-0';assert needle in s;p.write_text(s.replace(needle,'className={`echo-side-panel absolute inset-y-0',1))
-p=r/'web/desktop/package.json';d=json.loads(p.read_text());d['version']='0.6.2';d['build']['nsis'].update({'artifactName':'ECHO-Setup-${version}-${arch}.${ext}','oneClick':False,'perMachine':False,'allowToChangeInstallationDirectory':True,'createDesktopShortcut':True,'createStartMenuShortcut':True,'deleteAppDataOnUninstall':False})
+p=r/'web/desktop/package.json';d=json.loads(p.read_text());d['version']='0.6.3';d['build']['nsis'].update({'artifactName':'ECHO-Setup-${version}-${arch}.${ext}','oneClick':False,'perMachine':False,'allowToChangeInstallationDirectory':True,'createDesktopShortcut':True,'createStartMenuShortcut':True,'deleteAppDataOnUninstall':False})
 p.write_text(json.dumps(d,indent=2)+'\n')
-print('ECHO PC 0.6.2: floating dock, centered lyrics and Windows installer')
+print('ECHO PC 0.6.3: floating dock, centered lyrics and Windows installer')
 
 # Native/external hash links can reuse React Router's default history key.
 # Keep their scroll positions separate by route, and open a new route at its top.

@@ -19,7 +19,7 @@ await page.addInitScript(()=>{
  localStorage.setItem('echo:recent-searches',JSON.stringify(['Northline','Afterglow']));
  window.neptuneDesktop={platform:'win32',onCommand:()=>()=>{},onWindowState:fn=>{fn({focused:true,maximized:false,fullScreen:false});return()=>{}},windowControl:()=>{},subscribe:()=>()=>{},request:async q=>{
   let result=null;
-  if(q.method==='ping')result={version:'0.6.2',protocol:1,browser:'chromium',capabilities:['yt','yt.auth','desktop.phone']};
+  if(q.method==='ping')result={version:'0.6.3',protocol:1,browser:'chromium',capabilities:['yt','yt.auth','desktop.phone']};
   if(q.method==='yt.authState')result={browserSignedIn:false,connected:true,signedIn:false,active:null,accounts:[],problem:null};
   if(q.method==='desktop.phoneSignIn')result={step:'code',link:'opentune://pair/web#sample-public-code',host:'Encrypted internet connection',expiresInMs:120000};
   return {channel:'opentune-bridge',direction:'to-page',protocol:1,id:q.id,ok:true,result};
@@ -73,6 +73,32 @@ for(const [width,height] of [[1920,1080],[1366,768],[1280,800],[900,650]]){
 
  console.log(`${width}x${height}: page extends behind the floating footer, no page overflow`);
 }
+// Real pointer and keyboard navigation; no forced clicks or direct account hash navigation.
+for(const [width,height] of [[1920,1080],[1366,768],[900,650]]){
+ await page.setViewportSize({width,height});
+ await page.evaluate(()=>document.querySelector('#scrollable-page').scrollTop=100);
+ const target=await page.getByRole('link',{name:'Open profile',exact:true}).evaluate(el=>{
+  const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+  return {receivesClick:el===hit||el.contains(hit),pointer:getComputedStyle(el).pointerEvents,top:b.top,titlebar:document.querySelector('.echo-window-bar').getBoundingClientRect().bottom};
+ });
+ assert.equal(target.receivesClick,true,JSON.stringify(target));assert.equal(target.pointer,'auto');assert.ok(target.top>=target.titlebar);
+ await page.getByRole('link',{name:'Open profile',exact:true}).click();
+ await page.getByRole('heading',{name:'Profile',exact:true}).waitFor();
+ await page.getByRole('link',{name:'Account & connections',exact:true}).click();
+ await page.getByRole('heading',{name:'Account & connections',exact:true}).waitFor();
+ assert.ok(await page.getByRole('button',{name:'Sign in to YouTube Music',exact:true}).isVisible());
+ await page.screenshot({path:resolve(out,`account-${width}.png`)});
+ await page.getByRole('link',{name:'Home',exact:true}).click();
+ await page.waitForSelector('.echo-desktop-hero');
+ // Footer gaps pass through to content; only the visible controls capture clicks.
+ assert.equal(await page.locator('.echo-desktop-footer').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+ console.log(`${width}x${height}: top-right profile click opens Profile and Account & connections`);
+}
+await page.getByRole('link',{name:'Open profile',exact:true}).focus();
+await page.keyboard.press('Enter');
+await page.getByRole('heading',{name:'Profile',exact:true}).waitFor();
+await page.getByRole('link',{name:'Home',exact:true}).click();
+await page.waitForSelector('.echo-desktop-hero');
 await page.setViewportSize({width:1280,height:800});
 await page.getByRole('button',{name:'Open queue',exact:true}).click();
 await page.waitForSelector('.echo-side-panel');
@@ -180,7 +206,7 @@ await page.getByRole('switch',{name:'Device connections',exact:true}).uncheck();
 assert.equal(await page.evaluate(async()=>{const {useConnect}=await import('/src/connect/connect.ts');return useConnect.getState().saved.enabled;}),false);
 await page.setViewportSize({width:1280,height:800});
 await page.goto('http://127.0.0.1:5173/#/echo/about');
-await page.getByText('Version 0.6.2',{exact:true}).waitFor({state:'visible'});
+await page.getByText('Version 0.6.3',{exact:true}).waitFor({state:'visible'});
 await page.goto('http://127.0.0.1:5173/#/echo/accounts');
 await page.getByRole('button',{name:'Sign in to YouTube Music',exact:true}).click();
 await page.waitForSelector('.echo-auth-qr');
