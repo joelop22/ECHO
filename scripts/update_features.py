@@ -120,12 +120,14 @@ s=s.replace('  private async fetchAndInstall(): Promise<DesktopUpdateState> {','
 s=s.replace("    if (!ready || this.state.step !== 'available' || !this.state.installable)","    if (!ready || !['available','ready'].includes(this.state.step) || !this.state.installable)",1)
 s=s.replace("    const offer = this.state;\n    this.set({ step: 'downloading'", """    const offer = this.state;
     if(apply && this.staged){
+      try {
       const digest=createHash('sha256');
       for await(const chunk of createReadStream(this.staged))digest.update(chunk);
       const hash=digest.digest('hex');
       if(hash!==ready.sha256){this.staged=null;return this.set({...offer,step:'available',note:'The staged update changed; download it again.'});}
       const note=await this.deps.install(this.staged,ready.kind);this.staged=null;
       return this.set({...offer,step:'opened',note},true);
+      } catch(error) {this.staged=null;return this.set({...offer,step:'available',note:error instanceof Error?error.message:'Download the update again.'},true);}
     }
     this.set({ step: 'downloading'""",1)
 s=s.replace('      const note = await this.deps.install(file, ready.kind);', "      if(!apply){this.staged=file;return this.set({...offer,step:'ready',received:undefined,note:'Downloaded and verified. Installs when ECHO closes.'},true);}\n      const note = await this.deps.install(file, ready.kind);",1)
@@ -151,9 +153,9 @@ s=s.replace('    // Personal ECHO builds do not install upstream releases.', '''
     app.on('before-quit',event=>{
       if(applyingUpdate || updater.current.step!=='ready' || !updater.current.installOnQuit)return;
       event.preventDefault();applyingUpdate=true;
-      void updater.install().finally(()=>app.quit());
+      void updater.install().catch(()=>{}).finally(()=>app.quit());
     });''',1)
-s=s.replace("spawn(file, [], { detached: true, stdio: 'ignore' })", "spawn(file, ['/S','/UPDATE'], { detached: true, stdio: 'ignore' })",1);(r/p).write_text(s)
+s=s.replace("spawn(file, [], { detached: true, stdio: 'ignore' })", "spawn(file, ['/S','--updated',...(quitting?[]:['--force-run'])], { detached: true, stdio: 'ignore' })",1);(r/p).write_text(s)
 p='web/app/src/desktop/updates.ts';s=(r/p).read_text();s=s.replace("type UpdateCall = ","type UpdateCall = {method:'desktop.downloadUpdate'} | {method:'desktop.updateOptions';downloadAuto?:boolean;wifiOnly?:boolean;installOnQuit?:boolean} | ",1)
 s=s.replace("return call.method === 'desktop.setAutoUpdate' ?", "return call.method==='desktop.updateOptions' ? bridge.call(call.method,{downloadAuto:call.downloadAuto,wifiOnly:call.wifiOnly,installOnQuit:call.installOnQuit}) : call.method === 'desktop.setAutoUpdate' ?",1)
 s=s.replace("    case 'opened':", "    case 'ready': return 'Update downloaded — ready to install';\n    case 'opened':",1);(r/p).write_text(s)

@@ -97,7 +97,7 @@ jobs:
           $sentinel = Join-Path $dataDir 'echo-upgrade-check.json'
           '{"library":"preserve-me","account":"test-only"}' | Set-Content $sentinel
           $before = Get-Content $sentinel -Raw
-          $upgrade = Start-Process -FilePath $setup -ArgumentList @('/S','/UPDATE', "/D=$installDir") -Wait -PassThru
+          $upgrade = Start-Process -FilePath $setup -ArgumentList @('/S','--updated', "/D=$installDir") -Wait -PassThru
           if ($upgrade.ExitCode -ne 0 -or (Get-Content $sentinel -Raw) -ne $before) { throw 'In-place update changed app data or failed' }
           $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'ECHO.lnk'
           if (!(Test-Path $shortcut)) { throw 'Start menu shortcut is missing' }

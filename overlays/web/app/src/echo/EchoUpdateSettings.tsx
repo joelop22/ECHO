@@ -9,7 +9,7 @@ export function EchoUpdateSettings(){
  {toggle('Automatic update checks',state?.auto??true,()=>action.mutate({method:'desktop.setAutoUpdate',enabled:!state?.auto}))}
  {toggle('Download updates automatically',state?.downloadAuto??true,()=>action.mutate({method:'desktop.updateOptions',downloadAuto:!(state?.downloadAuto??true)}))}
  {toggle('Unmetered networks only',state?.wifiOnly??true,()=>action.mutate({method:'desktop.updateOptions',wifiOnly:!(state?.wifiOnly??true)}))}
- {toggle('Install when ECHO closes',state?.installOnQuit??true,()=>action.mutate({method:'desktop.updateOptions',installOnQuit:!(state?.installOnQuit??true)}))}
+ {toggle('Install when ECHO quits',state?.installOnQuit??true,()=>action.mutate({method:'desktop.updateOptions',installOnQuit:!(state?.installOnQuit??true)}))}
  <div className="echo-toolbar"><button className="echo-button secondary" disabled={!state||action.isPending||state.step==='downloading'} onClick={()=>action.mutate({method:'desktop.checkUpdate'})}>Check for updates</button>
  {state?.step==='available'&&state.installable&&<button className="echo-button" disabled={action.isPending} onClick={()=>action.mutate({method:'desktop.downloadUpdate'})}>Download update</button>}
  {state?.step==='ready'&&<button className="echo-button" disabled={action.isPending} onClick={()=>action.mutate({method:'desktop.installUpdate'})}>Restart and update</button>}</div>
