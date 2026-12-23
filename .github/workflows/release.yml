@@ -1,0 +1,104 @@
+name: Release ECHO on all devices
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/**','upstream.json','overlays/**','release.json','keys/echo-update-ed25519.pem','.github/workflows/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: echo-release-main
+  cancel-in-progress: false
+jobs:
+  identity:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      code: ${{ steps.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allocate one version for every edition
+        id: version
+        env:
+          SEQUENCE: ${{ github.run_number }}
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const c=JSON.parse(fs.readFileSync("release.json"));fs.appendFileSync(process.env.GITHUB_OUTPUT,`version=${c.line}.${process.env.SEQUENCE}\ncode=${c.androidCodeBase+Number(process.env.SEQUENCE)}\n`)'
+      - uses: actions/cache/restore@v4
+        id: identity-cache
+        with:
+          path: .echo-update-signing
+          key: echo-desktop-update-ed25519-v1
+      - name: Prepare the retained update identity
+        env:
+          DESKTOP_UPDATE_SIGNING_KEY: ${{ secrets.DESKTOP_UPDATE_SIGNING_KEY }}
+        run: node scripts/release_identity.mjs
+      - uses: actions/cache/save@v4
+        if: steps.identity-cache.outputs.cache-hit != 'true'
+        with:
+          path: .echo-update-signing
+          key: echo-desktop-update-ed25519-v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-Update-Public-Key
+          path: public-key/
+          retention-days: 90
+  windows:
+    needs: identity
+    uses: ./.github/workflows/windows.yml
+    with:
+      version: ${{ needs.identity.outputs.version }}
+      version_code: ${{ fromJSON(needs.identity.outputs.code) }}
+    secrets: inherit
+  android:
+    needs: identity
+    uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ needs.identity.outputs.version }}
+      version_code: ${{ fromJSON(needs.identity.outputs.code) }}
+    secrets: inherit
+  tv:
+    needs: identity
+    uses: ./.github/workflows/tv.yml
+    with:
+      version: ${{ needs.identity.outputs.version }}
+      version_code: ${{ fromJSON(needs.identity.outputs.code) }}
+    secrets: inherit
+  publish:
+    needs: [identity,windows,android,tv]
+    runs-on: ubuntu-latest
+    env:
+      ECHO_VERSION: ${{ needs.identity.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .echo-update-signing
+          key: echo-desktop-update-ed25519-v1
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: ECHO-Update-Public-Key
+          path: public-key/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ECHO-Package-*
+          path: release-files/
+          merge-multiple: true
+      - name: Validate complete release and sign the manifest
+        run: node scripts/publish_release.mjs
+      - name: Pin the public update verification key
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('fs'); const path='keys/echo-update-ed25519.pem';
+            const content=fs.readFileSync('public-key/desktop-update-ed25519.pem','utf8');
+            let known=null;try{known=await github.rest.repos.getContent({...context.repo,path,ref:'main'});}catch(e){if(e.status!==404)throw e;}
+            if(known){if(Buffer.from(known.data.content,'base64').toString().trim()!==content.trim())throw Error('Public update identity changed');}
+            else await github.rest.repos.createOrUpdateFileContents({...context.repo,path,branch:'main',message:'Pin ECHO update verification identity [signing-only] [skip ci]',content:Buffer.from(content).toString('base64')});
+      - name: Publish all editions atomically
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$ECHO_VERSION" --target "$GITHUB_SHA" --title "ECHO $ECHO_VERSION" --notes 'Automatic updates for phone, TV and Windows. Updates preserve existing app data.' --draft
+          gh release upload "v$ECHO_VERSION" release-files/*
+          gh release edit "v$ECHO_VERSION" --draft=false --latest

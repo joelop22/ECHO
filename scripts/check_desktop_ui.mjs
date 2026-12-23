@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 const root=resolve('source/web/app');
 const {chromium}=createRequire(resolve(root,'package.json'))('playwright');
+const buildVersion=process.env.ECHO_VERSION||'0.7.0';
 const out=resolve('dist/desktop-ui');mkdirSync(out,{recursive:true});
 const vite=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1'],{cwd:root,env:{...process.env,OPENTUNE_WEB_BASE:'/'},stdio:'inherit'});
 try {
@@ -14,12 +15,17 @@ const browser=await chromium.launch({...(process.env.ECHO_CHROME?{executablePath
 const page=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>{
+ let update={current:'0.7.0',step:'idle',auto:true,downloadAuto:true,wifiOnly:true,installOnQuit:true};
  localStorage.setItem('echo:preferences:v1',JSON.stringify({opening:false}));
  localStorage.setItem('opentune:allow-gate-done','1');
  localStorage.setItem('echo:recent-searches',JSON.stringify(['Northline','Afterglow']));
  window.neptuneDesktop={platform:'win32',onCommand:()=>()=>{},onWindowState:fn=>{fn({focused:true,maximized:false,fullScreen:false});return()=>{}},windowControl:()=>{},subscribe:()=>()=>{},request:async q=>{
   let result=null;
-  if(q.method==='ping')result={version:'0.6.3',protocol:1,browser:'chromium',capabilities:['yt','yt.auth','desktop.phone']};
+  if(q.method==='ping')result={version:'0.6.3',protocol:1,browser:'chromium',capabilities:['yt','yt.auth','desktop.phone','desktop.update']};
+  if(q.method==='desktop.update')result=update;
+  if(q.method==='desktop.checkUpdate')result=update={...update,step:'current'};
+  if(q.method==='desktop.setAutoUpdate')result=update={...update,auto:q.params.enabled};
+  if(q.method==='desktop.updateOptions')result=update={...update,...q.params};
   if(q.method==='yt.authState')result={browserSignedIn:false,connected:true,signedIn:false,active:null,accounts:[],problem:null};
   if(q.method==='desktop.phoneSignIn')result={step:'code',link:'opentune://pair/web#sample-public-code',host:'Encrypted internet connection',expiresInMs:120000};
   return {channel:'opentune-bridge',direction:'to-page',protocol:1,id:q.id,ok:true,result};
@@ -206,7 +212,11 @@ await page.getByRole('switch',{name:'Device connections',exact:true}).uncheck();
 assert.equal(await page.evaluate(async()=>{const {useConnect}=await import('/src/connect/connect.ts');return useConnect.getState().saved.enabled;}),false);
 await page.setViewportSize({width:1280,height:800});
 await page.goto('http://127.0.0.1:5173/#/echo/about');
-await page.getByText('Version 0.6.3',{exact:true}).waitFor({state:'visible'});
+await page.getByText(`Version ${buildVersion}`,{exact:true}).waitFor({state:'visible'});
+await page.getByRole('checkbox',{name:'Unmetered networks only',exact:true}).uncheck();
+assert.equal(await page.getByRole('checkbox',{name:'Unmetered networks only',exact:true}).isChecked(),false);
+await page.getByRole('button',{name:'Check for updates',exact:true}).click();
+await page.getByRole('status').filter({hasText:'Up to date'}).waitFor();
 await page.goto('http://127.0.0.1:5173/#/echo/accounts');
 await page.getByRole('button',{name:'Sign in to YouTube Music',exact:true}).click();
 await page.waitForSelector('.echo-auth-qr');

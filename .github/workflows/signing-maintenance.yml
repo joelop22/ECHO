@@ -1,0 +1,22 @@
+name: Retain ECHO signing identities
+on:
+  schedule:
+    - cron: '13 3 * * 1,4'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  retain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: .echo-update-signing
+          key: echo-desktop-update-ed25519-v1
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.echo-signing/debug.keystore
+          key: echo-explicit-debug-signing-v2
+          fail-on-cache-miss: true
+      - run: test -s .echo-update-signing/private.pem && test -s .echo-signing/debug.keystore

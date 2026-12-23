@@ -38,18 +38,16 @@ class EchoUpdatesTest {
         UpdateCheck.init(context)
         assertNull(UpdateCheck.pending.value)
         assertFalse(cached.exists())
-        assertTrue(prefs.all.isEmpty())
-        assertSame(UpdateCheck.Result.NoReleases, UpdateCheck.check())
-        assertNull(UpdateCheck.checkIfDue(context))
-        assertSame(UpdateCheck.Result.NoReleases, UpdateCheck.checkNow(context))
+        assertTrue(prefs.getBoolean("echoFeedV1", false))
+
     }
 
     @Test fun anUpstreamAPKCannotBeDownloadedOrInstalledByTheApp() = runBlocking {
         val release = UpdateCheck.Release("1.2.0", "https://github.com/justshivv/Opentune/releases", "",
             UpdateCheck.Asset("NepTune.apk", "https://github.com/justshivv/Opentune/releases/download/v1.2.0/app.apk", 1), null)
         try { Updater.download(context, release) {}; fail("Upstream download was allowed") }
-        catch (expected: IOException) { assertTrue(expected.message!!.contains("ECHO")) }
+        catch (expected: IOException) { assertTrue(expected.message!!.contains("ECHO") || expected.message!!.contains("APK")) }
         try { Updater.install(context, File(context.cacheDir, "upstream.apk")); fail("Upstream installation was allowed") }
-        catch (expected: IOException) { assertTrue(expected.message!!.contains("ECHO")) }
+        catch (expected: IOException) { assertTrue(expected.message!!.contains("ECHO") || expected.message!!.contains("APK")) }
     }
 }

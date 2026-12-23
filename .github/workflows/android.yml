@@ -1,9 +1,24 @@
 name: Build ECHO Android
 on:
-  push:
-    branches: [main]
-    paths: ['scripts/**', 'upstream.json', 'overlays/app/**', 'overlays/core/**', '.github/workflows/android.yml']
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      version_code:
+        required: true
+        type: number
   workflow_dispatch:
+    inputs:
+      version:
+        default: '0.7.0'
+        type: string
+      version_code:
+        default: 1000
+        type: number
+env:
+  ECHO_VERSION: ${{ inputs.version }}
+  ECHO_VERSION_CODE: ${{ inputs.version_code }}
 permissions:
   contents: read
 concurrency:
@@ -11,7 +26,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   android:
-    if: ${{ !contains(github.event.head_commit.message, '[desktop-only]') && !contains(github.event.head_commit.message, '[signing-only]') && !contains(github.event.head_commit.message, '[tv-only]') }}
     env:
       ECHO_DEBUG_KEYSTORE: ${{ github.workspace }}/.echo-signing/debug.keystore
     runs-on: ubuntu-latest
@@ -39,12 +53,13 @@ jobs:
         with:
           path: ${{ github.workspace }}/.echo-signing/debug.keystore
           key: echo-explicit-debug-signing-v2
-      - name: Ensure the retained debug signing key exists
+      - name: Restore the existing Android signing identity
+        env:
+          ECHO_ANDROID_KEYSTORE_BASE64: ${{ secrets.ECHO_ANDROID_KEYSTORE_BASE64 }}
         run: |
           mkdir -p .echo-signing
-          if [ ! -f "$ECHO_DEBUG_KEYSTORE" ]; then
-            keytool -genkeypair -noprompt -keystore "$ECHO_DEBUG_KEYSTORE" -storepass android -keypass android -alias androiddebugkey -dname 'CN=ECHO Personal, O=ECHO, C=IN' -keyalg RSA -keysize 2048 -validity 10000
-          fi
+          if [ -n "$ECHO_ANDROID_KEYSTORE_BASE64" ]; then printf '%s' "$ECHO_ANDROID_KEYSTORE_BASE64" | base64 -d > "$ECHO_DEBUG_KEYSTORE"; fi
+          test -s "$ECHO_DEBUG_KEYSTORE" || { echo 'Retained signing key missing. Restore ECHO_ANDROID_KEYSTORE_BASE64; refusing to create an incompatible update.'; exit 1; }
       - name: Build installable APK
         working-directory: source
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug -PuniversalOnly=true
@@ -65,7 +80,7 @@ jobs:
       - name: Name APK and record checksums
         run: |
           mkdir -p dist
-          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-0.6.0-android.apk
+          cp source/app/build/outputs/apk/debug/*.apk dist/ECHO-$ECHO_VERSION-android.apk
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -91,3 +106,9 @@ jobs:
             source/app/build/reports/
             source/core/build/reports/
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-Package-android
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 90

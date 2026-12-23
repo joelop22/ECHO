@@ -1,0 +1,14 @@
+import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {createHash,createPrivateKey,createPublicKey,sign} from 'node:crypto';
+const dir='release-files',version=process.env.ECHO_VERSION;
+if(!/^\d+\.\d+\.\d+$/.test(version??''))throw Error('Invalid version');
+const required=[`ECHO-Setup-${version}-x64.exe`,`ECHO-${version}-android.apk`,`ECHO-TV-${version}.apk`];
+for(const name of required)if(!readdirSync(dir).includes(name))throw Error(`Incomplete release: missing ${name}`);
+const sums=required.map(name=>`${createHash('sha256').update(readFileSync(`${dir}/${name}`)).digest('hex')}  ${name}\n`).join('');
+const privateKey=createPrivateKey(readFileSync('.echo-update-signing/private.pem'));
+const trusted=readFileSync('public-key/desktop-update-ed25519.pem','utf8').trim();
+if(createPublicKey(privateKey).export({type:'spki',format:'pem'}).toString().trim()!==trusted)throw Error('Release signing identity mismatch');
+const desktop=`ECHO-desktop-v${version}-SHA256SUMS.txt`;
+writeFileSync(`${dir}/SHA256SUMS.txt`,sums);writeFileSync(`${dir}/${desktop}`,sums);
+writeFileSync(`${dir}/${desktop}.sig`,sign(null,Buffer.from(sums),privateKey).toString('base64')+'\n');
+console.log('All editions present; update manifest signed');

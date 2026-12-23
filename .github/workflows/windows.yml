@@ -1,9 +1,24 @@
 name: Build ECHO Windows
 on:
-  push:
-    branches: [main]
-    paths: ['scripts/**', 'upstream.json', 'overlays/web/**', '.github/workflows/windows.yml']
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      version_code:
+        required: true
+        type: number
   workflow_dispatch:
+    inputs:
+      version:
+        default: '0.7.0'
+        type: string
+      version_code:
+        default: 1000
+        type: number
+env:
+  ECHO_VERSION: ${{ inputs.version }}
+  ECHO_VERSION_CODE: ${{ inputs.version_code }}
 permissions:
   contents: read
 concurrency:
@@ -11,7 +26,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   windows:
-    if: ${{ !contains(github.event.head_commit.message, '[signing-only]') && !contains(github.event.head_commit.message, '[tv-only]') && !contains(github.event.head_commit.message, '[android-only]') }}
     env:
       PYTHONUTF8: "1"
     runs-on: windows-latest
@@ -29,6 +43,11 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
+      - uses: actions/download-artifact@v4
+        if: github.workflow == 'Release ECHO on all devices'
+        with:
+          name: ECHO-Update-Public-Key
+          path: source/keys/
       - name: Apply ECHO source changes
         run: python scripts/prepare.py source
       - name: Install dependencies
@@ -64,7 +83,7 @@ jobs:
       - name: Verify installer installs and uninstalls
         shell: pwsh
         run: |
-          $setup = (Get-ChildItem source/web/desktop/release/ECHO-Setup-0.6.3-x64.exe).FullName
+          $setup = (Get-ChildItem "source/web/desktop/release/ECHO-Setup-$env:ECHO_VERSION-x64.exe").FullName
           $installDir = Join-Path $env:LOCALAPPDATA 'ECHO-Installer-Check'
           $process = Start-Process -FilePath $setup -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Installer exited with $($process.ExitCode)" }
@@ -72,7 +91,7 @@ jobs:
           if (!(Test-Path $exe)) { throw 'Installed ECHO.exe is missing' }
           if (!(Test-Path (Join-Path $installDir 'resources/app.asar'))) { throw 'Installed application resources are missing' }
           $version = (Get-Item $exe).VersionInfo.ProductVersion
-          if ($version -notlike '0.6.3*') { throw "Incorrect installed version: $version" }
+          if ($version -notlike "$env:ECHO_VERSION*") { throw "Incorrect installed version: $version" }
           $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'ECHO.lnk'
           if (!(Test-Path $shortcut)) { throw 'Start menu shortcut is missing' }
           $uninstall = Join-Path $installDir 'Uninstall ECHO.exe'
@@ -81,7 +100,7 @@ jobs:
           if ($remove.ExitCode -ne 0) { throw "Uninstaller exited with $($remove.ExitCode)" }
           for ($check = 0; $check -lt 30 -and (Test-Path $exe); $check++) { Start-Sleep -Milliseconds 500 }
           if (Test-Path $exe) { throw 'Uninstaller left the application executable behind' }
-          Write-Output 'ECHO 0.6.3 installer: install, version, Start menu shortcut and uninstall verified'
+          Write-Output 'ECHO installer: install, version, Start menu shortcut and uninstall verified'
       - name: Package downloads
         shell: pwsh
         run: |
@@ -94,3 +113,9 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-Package-windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 90
