@@ -213,7 +213,8 @@ assert.equal(await page.evaluate(async()=>{const {useConnect}=await import('/src
 await page.setViewportSize({width:1280,height:800});
 await page.goto('http://127.0.0.1:5173/#/echo/about');
 await page.getByText(`Version ${buildVersion}`,{exact:true}).waitFor({state:'visible'});
-await page.getByRole('checkbox',{name:'Unmetered networks only',exact:true}).uncheck();
+await page.getByRole('checkbox',{name:'Unmetered networks only',exact:true}).click();
+await page.waitForFunction(()=>document.querySelector('input[aria-label="Unmetered networks only"]').checked===false);
 assert.equal(await page.getByRole('checkbox',{name:'Unmetered networks only',exact:true}).isChecked(),false);
 await page.getByRole('button',{name:'Check for updates',exact:true}).click();
 await page.getByRole('status').filter({hasText:'Up to date'}).waitFor();

@@ -55,7 +55,7 @@ object EchoAutoUpdate {
                 if (foreground != null && !applying && options.value.installIdle && AppSettings.ui.value.checkForUpdates && !musicBusy(app)) {
                     val now=android.os.SystemClock.elapsedRealtime()
                     if(idleSince==0L)idleSince=now
-                    val release = UpdateCheck.pending.value
+                    val release = UpdateCheck.pending.value?.takeUnless { app.getSharedPreferences("updates",Context.MODE_PRIVATE).getString("skipped",null)==it.version }
                     val apk = release?.apk?.let { File(app.cacheDir, "updates/${it.name}") }
                     if (now-idleSince>=30_000 && apk?.isFile == true && Updater.canInstall(app)) {
                         applying = true

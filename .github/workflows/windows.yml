@@ -92,6 +92,13 @@ jobs:
           if (!(Test-Path (Join-Path $installDir 'resources/app.asar'))) { throw 'Installed application resources are missing' }
           $version = (Get-Item $exe).VersionInfo.ProductVersion
           if ($version -notlike "$env:ECHO_VERSION*") { throw "Incorrect installed version: $version" }
+          $dataDir = Join-Path $env:APPDATA 'ECHO'
+          New-Item -ItemType Directory -Path $dataDir -Force | Out-Null
+          $sentinel = Join-Path $dataDir 'echo-upgrade-check.json'
+          '{"library":"preserve-me","account":"test-only"}' | Set-Content $sentinel
+          $before = Get-Content $sentinel -Raw
+          $upgrade = Start-Process -FilePath $setup -ArgumentList @('/S','/UPDATE', "/D=$installDir") -Wait -PassThru
+          if ($upgrade.ExitCode -ne 0 -or (Get-Content $sentinel -Raw) -ne $before) { throw 'In-place update changed app data or failed' }
           $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'ECHO.lnk'
           if (!(Test-Path $shortcut)) { throw 'Start menu shortcut is missing' }
           $uninstall = Join-Path $installDir 'Uninstall ECHO.exe'
@@ -100,6 +107,7 @@ jobs:
           if ($remove.ExitCode -ne 0) { throw "Uninstaller exited with $($remove.ExitCode)" }
           for ($check = 0; $check -lt 30 -and (Test-Path $exe); $check++) { Start-Sleep -Milliseconds 500 }
           if (Test-Path $exe) { throw 'Uninstaller left the application executable behind' }
+          if ((Get-Content $sentinel -Raw) -ne $before) { throw 'Uninstall erased retained app data' }
           Write-Output 'ECHO installer: install, version, Start menu shortcut and uninstall verified'
       - name: Package downloads
         shell: pwsh

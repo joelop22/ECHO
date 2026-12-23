@@ -8,7 +8,7 @@ permissions:
   contents: write
 concurrency:
   group: echo-release-main
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   identity:
     runs-on: ubuntu-latest
