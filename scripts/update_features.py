@@ -172,3 +172,5 @@ if p.exists():
 p=r/'web/desktop/src/main/updates.test.ts';s=p.read_text().replace('set: (c) => (auto = c.auto)', 'set: (c) => {if(c.auto!==undefined)auto=c.auto;}');p.write_text(s)
 
 p=r/'web/extension/lib/validate.ts';s=p.read_text();s=s.replace("    case 'desktop.installUpdate':", "    case 'desktop.downloadUpdate':\n    case 'desktop.installUpdate':",1);s=s.replace("    case 'desktop.setAutoUpdate':", "    case 'desktop.updateOptions':\n      for(const key of ['downloadAuto','wifiOnly','installOnQuit'])optionalBoolean(params[key],key);\n      return;\n    case 'desktop.setAutoUpdate':",1);p.write_text(s)
+# Download progress is event-driven; a slow connection must not hit the bridge's 30s default.
+p=r/'web/app/src/desktop/updates.ts';s=p.read_text();needle='bridge.call(call.method, {});';assert needle in s;s=s.replace(needle,'bridge.call(call.method, {}, {timeoutMs:30*60*1000});',1);p.write_text(s)
