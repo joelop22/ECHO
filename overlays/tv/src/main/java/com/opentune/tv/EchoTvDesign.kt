@@ -61,8 +61,6 @@ internal fun EchoTvHero(item:ShelfItem?,onOpen:()->Unit) {
     val liked by LibraryStore.liked.collectAsState()
     val lists by LibraryStore.playlists.collectAsState()
     val history by com.opentune.data.history.History.records.collectAsState()
-    val spotifyMixes by com.opentune.data.spotify.SpotifySync.mixes.collectAsState()
-    val spotifyConnected by com.opentune.data.spotify.SpotifyConnection.connected.collectAsState()
     var clock by remember {mutableLongStateOf(System.currentTimeMillis())}
     LaunchedEffect(Unit){while(true){clock=System.currentTimeMillis();kotlinx.coroutines.delay(15_000)}}
     val period=com.opentune.data.daymix.DaymixEngine.period(clock)
@@ -77,10 +75,7 @@ internal fun EchoTvHero(item:ShelfItem?,onOpen:()->Unit) {
             catch(e:CancellationException){throw e}catch(_:Exception){failed=true}finally{loading=false}
         }
     }
-    val preferred=remember(spotifyMixes,spotifyConnected,period.stamp){
-        if(spotifyConnected)spotifyMixes.firstOrNull{Regex("daily\\s+mix",RegexOption.IGNORE_CASE).containsMatchIn(it.name)} else null
-    }
-    val mix=remember(profile.key,period.stamp,liked,lists,history,source,item?.title,preferred){com.opentune.data.daymix.NativeDaymix.build(liked,lists,history,preferred?.songs?.map{it.toSong()} ?: source,profile.key,clock,preferred?.name ?: item?.title.orEmpty())}
+    val mix=remember(profile.key,period.stamp,liked,lists,history,source,item?.title){com.opentune.data.daymix.NativeDaymix.build(liked,lists,history,source,profile.key,clock,item?.title.orEmpty())}
     val refreshAt=remember(period.stamp){java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(period.nextAt))}
     Row(Modifier.safeSides().fillMaxWidth().heightIn(min=205.dp).testTag("echo-tv-feature"),horizontalArrangement=Arrangement.spacedBy(24.dp),verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) {
