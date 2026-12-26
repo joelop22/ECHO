@@ -85,7 +85,7 @@ internal fun EchoTvHero(item:ShelfItem?,onOpen:()->Unit) {
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                 TvPillButton(if(mix.songs.isNotEmpty()) "Play mix" else if(loading) "Loading…" else "Find your music",{
                     if(mix.songs.isNotEmpty()&&nav!=null)nav.playList(mix.songs,0,mix.mix.title)else onOpen()
-                },primary=true,icon=Icons.Rounded.PlayArrow,entryFocus=true,focusKey="echo:featured")
+                },modifier=Modifier.testTag("echo-tv-daymix-play"),primary=true,icon=Icons.Rounded.PlayArrow,entryFocus=true,focusKey="echo:featured")
                 if(mix.songs.isNotEmpty()) TvPillButton("Save mix",{LibraryStore.addAllToPlaylist(LibraryStore.createPlaylist(mix.mix.title),mix.songs)})
             }
             if(failed&&mix.songs.isEmpty())Text("Could not load this source. Your library is still available.",fontSize=12.sp,color=TvColors.TextDim)

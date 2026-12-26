@@ -48,14 +48,14 @@ class EchoTvTest {
         val item=ShelfItem("Night Drive","Your late-night soundtrack",null,null,"VLfixture")
         var opened=false
         compose.setContent { TvTheme { Box(Modifier.fillMaxSize().background(TvColors.Background).padding(top=32.dp)) { EchoTvHero(item) { opened=true } } } }
-        compose.onNodeWithText("Find your music").performClick()
+        compose.onNodeWithTag("echo-tv-daymix-play").performClick()
         assertTrue(opened)
         save("echo-tv-home-feature")
     }
     @Test fun gettingStartedOpensAccountSetupInsteadOfRetryingAnEmptyFeed() {
         var opened=false
         compose.setContent { TvTheme { HomeContent(emptyList(),Load.Done(emptyList()),emptyList(),{fail("Welcome retried the feed")},{},{},onWelcome={opened=true}) } }
-        compose.onNodeWithText("Find your music").performClick()
+        compose.onNodeWithTag("echo-tv-daymix-play").performClick()
         assertTrue(opened)
     }
     @Test fun settingsAndTvLauncherIdentityAreEcho() {
