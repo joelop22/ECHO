@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
-import { choosePlaylist, homeChoices } from '@/echo/desktopV6';
-import { useSpotifyAuth, useSpotifySignedIn } from '@/extension/useSpotifyAuth';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { choosePlaylist } from '@/echo/desktopV6';
+import {useDaymix,useDayPeriod} from '@/echo/useDaymix';
+import {useEchoProfile} from '@/echo/profileRuntime';
+import {fetchPlaylist} from '@/data/music/api';
+import {useSpotifyRows} from '@/data/spotify/queries';
+import {toTrack,playList} from '@/components/music/play';
+import type {Track} from '@/data/music/types';
+import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { Link } from 'react-router';
 import { ChevronRight, Headphones, ListMusic, Play, RefreshCw, UserRound } from 'lucide-react';
@@ -17,6 +23,7 @@ import { EchoSeek } from '@/shell/EchoPlayerBar';
 import { useUi } from '@/state/ui';
 import { isDesktop } from '@/desktop/desktop';
 import { openPhoneSignIn } from '@/desktop/PhoneSignIn';
+function SpotifySource({id,onTracks}:{id:string;onTracks:(tracks:Track[])=>void}){const rows=useSpotifyRows(id);useEffect(()=>{onTracks(rows.rows.filter(t=>!t.unavailable).slice(0,100));},[rows.rows,onTracks]);return null;}
 const heroCurve='M .055 .20 C .02 .215 0 .30 0 .44 L 0 .82 C 0 .94 .025 1 .085 1 L .93 1 C .975 1 1 .94 1 .84 L 1 .23 C 1 .07 .95 -.01 .88 .015 Z';
 function Tile({item}:{item:MusicItem}) {
   const href = hrefFor(item);
@@ -26,21 +33,26 @@ function Tile({item}:{item:MusicItem}) {
 export default function EchoHomePage() {
   const home=useHome(), history=useLibrary('recent'), {missing}=useYouTubeReady(), name=useEchoName(), signedIn=useSignedIn();
   const now=useShownNowPlaying(), queue=usePlayer(s=>s.queue), index=usePlayer(s=>s.index);
-  const spotify=useSpotifyPlaylists(),spotifySigned=useSpotifySignedIn(),auth=useSpotifyAuth();
-  const account=name+'|'+(auth.state==='ready'&&auth.auth.signedIn?auth.auth.user?.name:'');
-  const [,refreshChoice]=useState(0);
-  const choice=homeChoices.get(account)??{id:null,seed:Math.random()};
+  const spotify=useSpotifyPlaylists(),spotifySigned=useSpotifySignedIn();
+  const owner=useEchoProfile(s=>s.owner),period=useDayPeriod();
   const shelves=home.data?.pages.flatMap(p=>p.data)??[],all=shelves.flatMap(s=>s.items);
   const candidates:MusicItem[]=[...all.filter(x=>x.kind==='playlist'&&!/replay mix/i.test(x.title)),...(spotifySigned?spotify.data??[]:[]).filter(x=>x.id!=='liked').map(x=>({kind:'spotify-playlist' as const,id:x.id,title:x.name,subtitle:x.owner??'Spotify',thumbnail:x.imageUrl,artists:[],album:null,wide:false,durationSec:null,explicit:false}))];
-  const hero=choosePlaylist(candidates,choice.id,choice.seed);
-  useEffect(()=>{homeChoices.set(account,{id:hero?`${hero.kind}:${hero.id}`:null,seed:choice.seed});},[account,hero?.kind,hero?.id,choice.seed]);
-  const refresh=()=>{homeChoices.set(account,{id:null,seed:Math.random()});refreshChoice(x=>x+1);void home.refetch();if(spotifySigned)void spotify.refetch();};
+  const source=choosePlaylist(candidates,null,([...owner+period.stamp].reduce((h,c)=>(Math.imul(h,31)+c.charCodeAt(0))|0,0)>>>0)%10000/10000);
+  const [sourceTracks,setSourceTracks]=useState<{owner:string;id:string;tracks:Track[]}>({owner:'',id:'',tracks:[]});
+  const receive=useCallback((tracks:Track[])=>setSourceTracks({owner,id:source?.id??'',tracks}),[owner,source?.id]);
+  useEffect(()=>{let active=true;if(source?.kind==='playlist')void fetchPlaylist(source.id).then(result=>{if(active)receive(result.page.tracks.slice(0,100));}).catch(()=>undefined);return()=>{active=false;};},[owner,source?.id,source?.kind,receive]);
+  const extras=useMemo(()=>[...(sourceTracks.owner===owner&&sourceTracks.id===source?.id?sourceTracks.tracks:[]),...all.filter(x=>x.kind==='song'||x.kind==='video').map(x=>toTrack(x)),...(history.data?.pages.flatMap(p=>p.data.tracks)??[])],[sourceTracks,owner,source?.id,home.data,history.data]);
+  const mix=useDaymix(extras,source?.title??'');
+  const hero={title:mix.title,subtitle:mix.subtitle,thumbnail:mix.art??source?.thumbnail};
+  const refreshAt=new Date(mix.period.nextAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const refresh=()=>{void home.refetch();void history.refetch();if(spotifySigned)void spotify.refetch();};
+  const playMix=()=>{if(mix.tracks.length)playList(mix.tracks,0,{source:{type:'home',id:`daymix:${mix.period.stamp}`,title:mix.title}});};
   const recent=history.data?.pages.flatMap(p=>p.data.tracks).filter((t,i,a)=>a.findIndex(x=>x.videoId===t.videoId)===i).slice(0,8)??[];
   const hour=new Date().getHours(), greeting=hour<5?'Late night':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
   return <section className="echo-page echo-home echo-desktop-home">
     <EchoHeader title={`${greeting},\n${name==='Your ECHO'?'your space':name.split(' ')[0]}.`} eyebrow="YOUR LISTENING SPACE"><button className="echo-icon" aria-label="Refresh recommendations" disabled={home.isFetching} onClick={refresh}><RefreshCw size={18}/></button></EchoHeader>
-    <div className="echo-desktop-home-grid"><div className="echo-home-feed">
-      {hero && <div className="echo-desktop-hero"><svg className="echo-hero-definitions" aria-hidden="true"><defs><clipPath id="echo-desktop-hero-curve" clipPathUnits="objectBoundingBox"><path d={heroCurve}/></clipPath></defs></svg><EchoArtwork src={hero.thumbnail}/><svg className="echo-hero-outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d={heroCurve} fill="none" stroke="rgba(220,238,240,.38)" strokeWidth="1" vectorEffect="non-scaling-stroke"/></svg><div className="echo-desktop-hero-copy"><span>YOUR NEXT SOUNDTRACK</span><h2>{hero.title}</h2><p>{hero.subtitle || 'A little space for the music you love.'}</p></div>{hrefFor(hero) ? <Link to={hrefFor(hero)!} className="echo-round echo-glass" aria-label={`Open ${hero.title}`}><Play size={22}/></Link> : <button className="echo-round echo-glass" aria-label={`Play ${hero.title}`} onClick={()=>playTrack(hero)}><Play size={22}/></button>}</div>}
+    <div className="echo-desktop-home-grid"><div className="echo-home-feed">{source?.kind==='spotify-playlist'&&<SpotifySource key={owner+source.id} id={source.id} onTracks={receive}/>}
+      {hero && <div className="echo-desktop-hero"><svg className="echo-hero-definitions" aria-hidden="true"><defs><clipPath id="echo-desktop-hero-curve" clipPathUnits="objectBoundingBox"><path d={heroCurve}/></clipPath></defs></svg><EchoArtwork src={hero.thumbnail}/><svg className="echo-hero-outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d={heroCurve} fill="none" stroke="rgba(220,238,240,.38)" strokeWidth="1" vectorEffect="non-scaling-stroke"/></svg><div className="echo-desktop-hero-copy"><span>YOUR {mix.period.label.toUpperCase()} MIX</span><h2>{hero.title}</h2><p>{hero.subtitle}</p><small>Refreshes {refreshAt}</small></div><button className="echo-round echo-glass" aria-label={`Play ${hero.title}`} disabled={!mix.tracks.length} onClick={playMix}><Play size={22}/></button></div>}
       {missing ? <NeedsExtension/> : home.isError&&!home.data ? <LoadError error={home.error} onRetry={()=>void home.refetch()}/> : !home.data ? <HomeSkeleton heading={false}/> : null}
       {!!recent.length && <section className="echo-home-shelf"><div className="echo-section-line"><h2>Your rotation</h2><Link to="/library/recent" aria-label="Listening history"><ChevronRight size={18}/></Link></div><div className="echo-desktop-tiles">{recent.slice(0,4).map(t=><button key={t.videoId} className="echo-tile" onClick={()=>playTrack(t)}><div className="echo-tile-art"><EchoArtwork src={t.thumbnail}/><span className="echo-tile-play" aria-hidden="true"><Play size={18}/></span></div><div className="echo-tile-copy"><strong>{t.title}</strong><small>{t.artists.map(a=>a.name).join(', ')}</small></div></button>)}</div></section>}
       {shelves.slice(0,4).map((s,i)=><section key={`${s.title}:${i}`} className="echo-home-shelf"><div className="echo-section-line"><h2>{s.title}</h2></div><div className="echo-desktop-tiles">{s.items.slice(0,4).map((item,n)=><Tile key={`${item.kind}:${item.id}:${n}`} item={item}/>)}</div></section>)}

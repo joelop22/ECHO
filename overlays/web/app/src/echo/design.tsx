@@ -5,6 +5,7 @@ import { useLiquidGlass } from '@/lib/liquidGlass';
 import { useAppearance } from '@/state/appearance';
 import { useEchoPreferences } from './preferences';
 import { useYtAuth } from '@/extension/useYtAuth';
+import {useEchoProfile} from './profileRuntime';
 import { useLikeStatus, useSetLiked, useSignedIn } from '@/data/music/queries';
 import type { Track } from '@/data/music/types';
 import { useEchoLibrary } from './library';
@@ -17,7 +18,8 @@ export function EchoGlass({children,className=''}:{children:ReactNode;className?
   return <div ref={ref} className={`echo-glass ${className}`}>{children}</div>;
 }
 export function useEchoName(){
-  const state=useYtAuth();
+  const state=useYtAuth(),nickname=useEchoProfile(s=>s.nickname);
+  if(nickname)return nickname;
   return state.state==='ready'?state.auth.active?.name??'Your ECHO':state.state==='checking'||state.state==='error'?state.lastKnown?.name??'Your ECHO':'Your ECHO';
 }
 export function EchoHeader({title,back=false,children,eyebrow}:{title:string;back?:boolean;children?:ReactNode;eyebrow?:string}){
@@ -32,7 +34,7 @@ export function EchoAction({to,title,icon:Icon,detail}:{to:string;title:string;i
 export function EchoArtwork({src,alt='',className=''}:{src:string|null|undefined;alt?:string;className?:string}){
   return src?<img className={`echo-art ${className}`} src={src} alt={alt} loading="lazy" onLoad={e=>{e.currentTarget.style.visibility='visible';}} onError={e=>{e.currentTarget.style.visibility='hidden';}}/>:<div className={`echo-art echo-art-empty ${className}`} role="img" aria-label={alt||'No cover artwork'}><Music2 size={30}/></div>;
 }
-export function EchoProfileLink(){const name=useEchoName();return <Link to="/profile" className="echo-profile-button echo-glass" aria-label="Open profile">{name==='Your ECHO'?<UserRound size={20}/>:name.slice(0,1).toUpperCase()}</Link>;}
+export function EchoProfileLink(){const name=useEchoName(),state=useYtAuth(),photo=state.state==='ready'?state.auth.active?.avatarUrl:state.state==='checking'||state.state==='error'?state.lastKnown?.avatarUrl:null;return <Link to="/profile" className="echo-profile-button echo-glass" aria-label="Open profile">{photo?<EchoArtwork src={photo}/>:name==='Your ECHO'?<UserRound size={20}/>:name.slice(0,1).toUpperCase()}</Link>;}
 
 export function EchoHeart({track}:{track:Track|null}){
   const signed=useSignedIn(),status=useLikeStatus(track?.videoId??null),change=useSetLiked(),local=useEchoLibrary(s=>s.likes);

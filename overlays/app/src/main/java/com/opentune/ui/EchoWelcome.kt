@@ -31,6 +31,9 @@ import kotlinx.serialization.json.JsonObject
 /** The first frame of a fresh install belongs to ECHO, too. */
 @Composable
 fun EchoWelcomeScreen(onDone: () -> Unit) {
+    val signedIn by com.opentune.data.account.AccountStore.signedIn.collectAsState()
+    var nickname by remember {mutableStateOf(com.opentune.data.profile.EchoProfiles.state.value.nickname)}
+    LaunchedEffect(signedIn) {if(signedIn){Welcome.finish();onDone()}}
     var advanced by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -79,7 +82,13 @@ fun EchoWelcomeScreen(onDone: () -> Unit) {
         Text("Your sound. Your space.", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
         Spacer(Modifier.weight(1f))
         if (message != null) Text(message!!, color = Color(0xFFFFB4A8), fontSize = 13.sp)
-        EchoPill("Start listening", AppIcons.PlayArrow, primary = true, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Welcome.finish(); onDone() }
+        androidx.compose.material3.OutlinedTextField(value=nickname,onValueChange={nickname=it.take(40)},singleLine=true,label={Text("Your name (optional)")},modifier=Modifier.fillMaxWidth())
+        Spacer(Modifier.height(14.dp))
+        EchoPill("Sign in with YouTube Music", AppIcons.PersonOutline, primary=true, modifier=Modifier.fillMaxWidth(),enabled=!busy) {
+            com.opentune.data.profile.EchoProfiles.nickname(nickname)
+            context.startActivity(com.opentune.ui.account.SignInActivity.intent(context))
+        }
+        TextButton(enabled=!busy,onClick={com.opentune.data.profile.EchoProfiles.nickname(nickname);Welcome.finish();onDone()}) {Text("Continue without an account",fontSize=14.sp)}
         TextButton(enabled = !busy, onClick = { importer.launch(arrayOf("application/json")) }) { Text(if (busy) "Restoring…" else "Restore backup", fontSize = 14.sp) }
         TextButton(enabled = !busy, onClick = { advanced = true }) { Text("Language & music preferences", color = Color.White.copy(alpha = .55f), fontSize = 12.sp) }
     }

@@ -33,6 +33,7 @@ internal fun EchoTvProfile(nav:TvNav) {
     EchoTvSceneFocus("profile:$page")
     BackHandler(enabled=page!="Profile") {page="Profile"}
     when(page) {
+        "Edit profile" -> {EchoTvEditProfile {page="Profile"};return}
         "Sign in" -> {EchoTvSignInPanel {page="Accounts"};return}
         "Pair" -> {PairWithPhonePanel(nav.remote) {page="Devices"};return}
         "Import" -> {EchoTvAddPlaylist(nav) {page="Accounts"};return}
@@ -51,12 +52,14 @@ internal fun EchoTvProfile(nav:TvNav) {
         "About","Licenses","Privacy","Diagnostics" -> {EchoTvAbout(page,{page="Profile"}) {page=it};return}
     }
     val account by AccountStore.account.collectAsState()
+    val profile by com.opentune.data.profile.EchoProfiles.state.collectAsState()
     val liked by LibraryStore.liked.collectAsState()
     val lists by LibraryStore.playlists.collectAsState()
     Row(Modifier.fillMaxSize().safeSides().padding(top=10.dp,bottom=14.dp).testTag("echo-tv-profile-page"),horizontalArrangement=Arrangement.spacedBy(28.dp)) {
         EchoTvPanel(Modifier.width(250.dp).fillMaxHeight()) {
             Cover(account?.thumbnailUrl,Modifier.size(84.dp),TvShapes.Round)
-            Text(account?.name?.takeIf {it.isNotBlank()} ?: "Your space",style=TvType.Headline,maxLines=2)
+            Text(com.opentune.data.profile.EchoProfiles.name(account?.name),style=TvType.Headline,maxLines=2)
+            TvPillButton("Edit profile",{page="Edit profile"})
             Text("Listening with ECHO",fontSize=15.sp,color=TvColors.TextDim)
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
@@ -225,5 +228,16 @@ private fun EchoTvAbout(page:String,onBack:()->Unit,open:(String)->Unit) {
             }
             item {TvNote("Photograph the report if playback stops or the app closes again.")}
         }
+    }
+}
+
+@Composable
+internal fun EchoTvEditProfile(onBack:()->Unit) {
+    val profile by com.opentune.data.profile.EchoProfiles.state.collectAsState()
+    var name by remember(profile.key){mutableStateOf(profile.nickname)}
+    BackHandler(onBack=onBack)
+    EchoTvSettingsPage("Your profile","Leave the nickname blank to use your account name.",onBack) {
+        item {TvTextField(name,{name=it.take(40)},"Nickname",Modifier.safeSides(),editNow=true,entryFocus=true)}
+        item {TvPillButton("Save",{com.opentune.data.profile.EchoProfiles.nickname(name);onBack()},primary=true)}
     }
 }

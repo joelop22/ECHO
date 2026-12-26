@@ -67,7 +67,7 @@ jobs:
       - name: Test encrypted TV and phone sign-in
         if: ${{ !contains(github.event.head_commit.message, '[tv-manifest-only]') }}
         working-directory: source
-        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest --tests '*InternetSignInReceiverTest' --tests '*EchoInternetPairingTest' --tests '*AccountDeviceDiscoveryTest' --tests '*ConnectAccountSyncTest' --tests '*EchoAccountDevicesTest' --tests '*WebShareTest' --tests '*LossyHoldBackTest' --tests '*EchoUpdatesTest' --tests '*UpdateCheckTest'
+        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest --tests '*InternetSignInReceiverTest' --tests '*EchoInternetPairingTest' --tests '*AccountDeviceDiscoveryTest' --tests '*ConnectAccountSyncTest' --tests '*EchoAccountDevicesTest' --tests '*WebShareTest' --tests '*LossyHoldBackTest' --tests '*EchoDaymixTest' --tests '*EchoProfilesTest' --tests '*EchoUpdatesTest' --tests '*UpdateCheckTest'
       - name: Build installable APK
         working-directory: source
         run: ./gradlew --no-daemon --max-workers=2 :tv:assembleRelease

@@ -22,7 +22,14 @@ fun EchoProfileScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetti
     onListening: () -> Unit, onDevices: () -> Unit, onImport: () -> Unit, onTogether: () -> Unit, onAccount: () -> Unit,
     onAppearance: () -> Unit = onSettings, onPlayback: () -> Unit = onSettings, onBackup: () -> Unit = onSettings, onAbout: () -> Unit = onSettings) {
     val account by AccountStore.account.collectAsState()
-    val nickname = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("echo-personal", 0).getString("nickname", "Joel").orEmpty()
+    val profile by com.opentune.data.profile.EchoProfiles.state.collectAsState()
+    val name=com.opentune.data.profile.EchoProfiles.name(account?.name)
+    var editing by remember {mutableStateOf(false)}
+    var nickname by remember(profile.key,profile.nickname) {mutableStateOf(profile.nickname)}
+    if(editing) androidx.compose.material3.AlertDialog(onDismissRequest={editing=false},title={Text("Your profile")},text={Column {
+        androidx.compose.material3.OutlinedTextField(value=nickname,onValueChange={nickname=it.take(40)},singleLine=true,label={Text("Nickname")})
+        Text("Leave blank to use your account name.",fontSize=12.sp)
+    }},confirmButton={androidx.compose.material3.TextButton(onClick={com.opentune.data.profile.EchoProfiles.nickname(nickname);editing=false}){Text("Save")}},dismissButton={androidx.compose.material3.TextButton(onClick={editing=false}){Text("Cancel")}})
     val playlists by LibraryStore.playlists.collectAsState()
     val liked by LibraryStore.liked.collectAsState()
     val records by History.records.collectAsState()
@@ -31,8 +38,9 @@ fun EchoProfileScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetti
     LazyColumn(Modifier.fillMaxSize().background(Color.Black), contentPadding = echoPadding(contentPadding), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item { EchoHeading("Profile", onBack) }
         item { Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            Box(Modifier.size(82.dp).glass(CircleShape), contentAlignment = Alignment.Center) { Text((account?.name ?: nickname).take(1).uppercase(), fontSize = 33.sp) }
-            Text(account?.name ?: nickname, fontSize = 28.sp)
+            Box(Modifier.size(82.dp).glass(CircleShape), contentAlignment = Alignment.Center) { if(!account?.thumbnailUrl.isNullOrBlank()) com.opentune.ui.components.Artwork(account?.thumbnailUrl,Modifier.fillMaxSize(),CircleShape) else Text(name.take(1).uppercase(), fontSize = 33.sp) }
+            Text(name, fontSize = 28.sp)
+            androidx.compose.material3.TextButton(onClick={editing=true}){Text("Edit profile",fontSize=14.sp)}
         } }
         item { Row(Modifier.fillMaxWidth().glass(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).padding(vertical = 18.dp)) {
             listOf("$count" to "Songs", "${playlists.size}" to "Playlists", (if (minutes >= 60) "${minutes / 60} h" else "$minutes m") to "Listening").forEach { (value, label) ->

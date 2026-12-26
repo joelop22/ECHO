@@ -175,3 +175,5 @@ if "--tv" in sys.argv:
 subprocess.run([sys.executable, str(HERE/"scripts/desktop_refine.py"), str(ROOT)], check=True)
 
 subprocess.run([sys.executable, str(HERE/"scripts/update_features.py"), str(ROOT)], check=True)
+
+subprocess.run([sys.executable, str(HERE/"scripts/personal_daymix.py"), str(ROOT)], check=True)

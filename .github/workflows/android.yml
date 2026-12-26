@@ -74,7 +74,7 @@ jobs:
         working-directory: source
         run: >-
           ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest
-          --tests '*EchoUpdatesTest' --tests '*UpdateLockTest' --tests '*UpdateCheckTest'
+          --tests '*EchoDaymixTest' --tests '*EchoProfilesTest' --tests '*EchoUpdatesTest' --tests '*UpdateLockTest' --tests '*UpdateCheckTest'
           --tests '*ExportedPlaylistsTest' --tests '*PlaylistImportMatchTest'
           --tests '*RoomSessionTest' --tests '*ConnectSessionTest' --tests '*AccountDeviceDiscoveryTest' --tests '*ConnectAccountSyncTest' --tests '*EchoAccountDevicesTest' --tests '*WebShareTest' --tests '*PairingExtrasTest' --tests '*EchoInternetPairingTest' --tests '*InternetSignInReceiverTest' --tests '*SessionPairingTest' --tests '*VivoMusicTest'
       - name: Name APK and record checksums

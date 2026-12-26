@@ -57,33 +57,45 @@ internal fun EchoTvPanel(modifier:Modifier=Modifier,content:@Composable ColumnSc
 @Composable
 internal fun EchoTvHero(item:ShelfItem?,onOpen:()->Unit) {
     val nav=LocalEchoTvNav.current
-    val scope=rememberCoroutineScope()
-    val saved by LibraryStore.savedLists.collectAsState()
-    var loading by remember(item?.browseId) {mutableStateOf(false)}
-    var error by remember(item?.browseId) {mutableStateOf<String?>(null)}
-    val isSaved=item?.browseId?.let {id->saved.any {it.browseId==id}}==true
+    val profile by com.opentune.data.profile.EchoProfiles.state.collectAsState()
+    val liked by LibraryStore.liked.collectAsState()
+    val lists by LibraryStore.playlists.collectAsState()
+    val history by com.opentune.data.history.History.records.collectAsState()
+    val spotifyMixes by com.opentune.data.spotify.SpotifySync.mixes.collectAsState()
+    val spotifyConnected by com.opentune.data.spotify.SpotifyConnection.connected.collectAsState()
+    var clock by remember {mutableLongStateOf(System.currentTimeMillis())}
+    LaunchedEffect(Unit){while(true){clock=System.currentTimeMillis();kotlinx.coroutines.delay(15_000)}}
+    val period=com.opentune.data.daymix.DaymixEngine.period(clock)
+    var source by remember(profile.key,period.stamp){mutableStateOf(emptyList<com.opentune.data.model.Song>())}
+    var loading by remember {mutableStateOf(false)}
+    var failed by remember {mutableStateOf(false)}
+    LaunchedEffect(item?.browseId,profile.key,period.stamp) {
+        source=emptyList();failed=false
+        item?.browseId?.let {id->
+            loading=true
+            try { source=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){MusicRepository.collection(id).songs.take(100)} }
+            catch(e:CancellationException){throw e}catch(_:Exception){failed=true}finally{loading=false}
+        }
+    }
+    val preferred=remember(spotifyMixes,spotifyConnected,period.stamp){
+        if(spotifyConnected)spotifyMixes.firstOrNull{Regex("daily\\s+mix",RegexOption.IGNORE_CASE).containsMatchIn(it.name)} else null
+    }
+    val mix=remember(profile.key,period.stamp,liked,lists,history,source,item?.title,preferred){com.opentune.data.daymix.NativeDaymix.build(liked,lists,history,preferred?.songs?.map{it.toSong()} ?: source,profile.key,clock,preferred?.name ?: item?.title.orEmpty())}
+    val refreshAt=remember(period.stamp){java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(period.nextAt))}
     Row(Modifier.safeSides().fillMaxWidth().heightIn(min=205.dp).testTag("echo-tv-feature"),horizontalArrangement=Arrangement.spacedBy(24.dp),verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text(if(item==null) "YOUR SOUND. YOUR SPACE." else "YOUR EVENING MIX",fontSize=10.sp,letterSpacing=2.sp,color=TvColors.TextDim)
-            Text(item?.title ?: "Welcome to ECHO",style=TvType.Display,maxLines=2,overflow=TextOverflow.Ellipsis)
-            Text(item?.subtitle?.ifBlank {null} ?: "Make room for the music you love.",fontSize=15.sp,color=TvColors.TextDim,maxLines=2,overflow=TextOverflow.Ellipsis)
+            Text("YOUR ${period.label.uppercase()} MIX",fontSize=10.sp,letterSpacing=2.sp,color=TvColors.TextDim)
+            Text(mix.mix.title,style=TvType.Display,maxLines=2,overflow=TextOverflow.Ellipsis)
+            Text(mix.mix.subtitle+" · Refreshes $refreshAt",fontSize=15.sp,color=TvColors.TextDim,maxLines=2,overflow=TextOverflow.Ellipsis)
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                TvPillButton(if(item==null) "Get started" else if(loading) "Loading…" else "Play mix",{
-                    if(nav==null || item==null) onOpen()
-                    else if(!loading) scope.launch {
-                        loading=true;error=null
-                        try {
-                            val id=item.browseId
-                            if(id!=null) {val collection=MusicRepository.collection(id);if(collection.songs.isEmpty()) onOpen() else nav.playList(collection.songs,0,collection.title)}
-                            else item.videoId?.let {nav.play(item.asSong(),"Home")}
-                        } catch(e:CancellationException) {throw e} catch(_:Exception) {error="Could not start this mix. Try again."} finally {loading=false}
-                    }
+                TvPillButton(if(mix.songs.isNotEmpty()) "Play mix" else if(loading) "Loading…" else "Find your music",{
+                    if(mix.songs.isNotEmpty()&&nav!=null)nav.playList(mix.songs,0,mix.mix.title)else onOpen()
                 },primary=true,icon=Icons.Rounded.PlayArrow,entryFocus=true,focusKey="echo:featured")
-                item?.browseId?.let {id->TvPillButton(if(isSaved) "Saved" else "Save",{LibraryStore.setSaved(SavedList(id,item.title,item.subtitle,item.thumbnailUrl),!isSaved)})}
+                if(mix.songs.isNotEmpty()) TvPillButton("Save mix",{LibraryStore.addAllToPlaylist(LibraryStore.createPlaylist(mix.mix.title),mix.songs)})
             }
-            error?.let {Text(it,fontSize=12.sp,color=TvColors.Error)}
+            if(failed&&mix.songs.isEmpty())Text("Could not load this source. Your library is still available.",fontSize=12.sp,color=TvColors.TextDim)
         }
-        TvSurface(onOpen,Modifier.weight(1.15f).height(190.dp),container=Color.Transparent,shape=TvShapes.Card,focusKey="echo:hero-art") {_ ->Cover(item?.thumbnailUrl,Modifier.matchParentSize(),TvShapes.Card,px=TvArt.Large)}
+        TvSurface({if(mix.songs.isNotEmpty()&&nav!=null)nav.playList(mix.songs,0,mix.mix.title)else onOpen()},Modifier.weight(1.15f).height(190.dp),container=Color.Transparent,shape=TvShapes.Card,focusKey="echo:hero-art") {_ ->Cover(mix.songs.firstOrNull()?.thumbnailUrl ?: item?.thumbnailUrl,Modifier.matchParentSize(),TvShapes.Card,px=TvArt.Large)}
     }
 }
 @Composable

@@ -50,10 +50,12 @@ await page.evaluate(async()=>{
  queryClient.setQueryData(['lyrics','track0','Blue Hour','Northline',null,order,settings.preferSyllables],{source:'lrclib',label:'Fixture lyrics',lines,ttml,wordSynced:false,synced:true});
  usePlayer.setState({nowPlaying:{videoId:'track0',title:'Blue Hour',artist:'Northline',artworkUrl:tracks[0].thumbnail,durationSec:226,streamInfo:null},queue:tracks.map((track,i)=>({id:'q'+i,track,tier:'context',source:{type:'home',title:'Night Drive'}})),index:0,status:'paused',error:null});
 });
+if(await page.getByRole('button',{name:'Continue without an account',exact:true}).isVisible())await page.getByRole('button',{name:'Continue without an account',exact:true}).click();
 await page.waitForSelector('.echo-desktop-hero');
 await page.waitForTimeout(600);
 for(const [width,height] of [[1920,1080],[1366,768],[1280,800],[900,650]]){
- await page.setViewportSize({width,height});await page.waitForTimeout(100);
+ await page.setViewportSize({width,height});
+ await page.waitForFunction(h=>Math.abs(document.querySelector('#scrollable-page').getBoundingClientRect().bottom-h)<2,height);
  const bounds=await page.evaluate(()=>{
   const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return{x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height}};
   return {main:r('#scrollable-page'),footer:r('.echo-desktop-footer'),nav:r('.echo-capsule'),mini:r('.echo-mini-player'),hero:r('.echo-desktop-hero'),now:r('.echo-desktop-now'),viewport:[innerWidth,innerHeight],overflow:document.documentElement.scrollWidth>innerWidth};
