@@ -13,7 +13,7 @@ Ranking uses likes, recent listens, repeated early skips, artist affinity and
 previous listening in the same time period. It creates at most 30 distinct
 tracks, preferring different consecutive artists. Selection is deterministic
 within the date/time period and profile for unchanged input data. It uses
-bounded local metadata and one cached source playlist; it does not download
+bounded local metadata and only the first page of one source playlist (at most 100 tracks); it does not download
 audio or change playback. Only pressing Play mix replaces the queue. Existing
 Spotify playlist matching remains the existing provider integration.
 

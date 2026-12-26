@@ -71,7 +71,7 @@ internal fun EchoTvHero(item:ShelfItem?,onOpen:()->Unit) {
         source=emptyList();failed=false
         item?.browseId?.let {id->
             loading=true
-            try { source=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){MusicRepository.collection(id).songs.take(100)} }
+            try { source=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){MusicRepository.daymixSongs(id)} }
             catch(e:CancellationException){throw e}catch(_:Exception){failed=true}finally{loading=false}
         }
     }

@@ -32,7 +32,7 @@ edit(phone,'    val hero=EchoHomeChoices.pick(candidates,selected,seed)\n    Lau
     LaunchedEffect(accountKey,period.stamp,sourceChoice?.id) {
         sourceSongs=sourceChoice?.songs.orEmpty()
         if(sourceSongs.isEmpty()) sourceChoice?.item?.browseId?.let {id->
-            try { sourceSongs=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {MusicRepository.collection(id).songs.take(100)} }
+            try { sourceSongs=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {MusicRepository.daymixSongs(id)} }
             catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){}
         }
     }
@@ -81,3 +81,31 @@ for path,doc in [('core/src/main/java/com/opentune/data/history/History.kt','jso
  edit(path,'    fun flush() { saved?.flushIfDirty { '+doc+' } }','    fun flush() { saved?.flushIfDirty { '+doc+' } }\n    fun saveProfileNow() { saved?.dirty=true; flush() }')
 
 edit('web/app/src/playback/listens.ts','    if (finished && !inParty()) setTimeout(() => learn(finished), 0);','    const owner=profileOwner();\n    if (finished && !inParty()) setTimeout(() => {if(owner===profileOwner())learn(finished);}, 0);')
+
+# A Home recommendation must never page through a multi-thousand-song library.
+edit('core/src/main/java/com/opentune/data/MusicRepository.kt','    suspend fun collection(browseId: String, onPage: ((Collection) -> Unit)? = null): Collection = io {','''    /** The first page only, for Home's small recommendation pool; no continuations or library writes. */
+    suspend fun daymixSongs(browseId: String): List<Song> = io {
+        val response = try { Innertube.browse(browseId) }
+        catch(e: kotlinx.coroutines.CancellationException) { throw e }
+        catch(e: Exception) {
+            val mixId=browseId.removePrefix("VL").takeIf {it.startsWith("RD")}
+            if(mixId!=null) return@io mixCollection(browseId,mixId)?.songs?.take(100).orEmpty()
+            throw e
+        }
+        val header=InnertubeParser.parseBrowseHeader(response)
+        val page=InnertubeParser.parsePlaylistShelf(response)
+        val tracks=page?.songs?.takeIf {it.isNotEmpty()} ?: InnertubeParser.collectSongsDeep(response)
+        ContentFilter.songs(tracks.distinctBy {it.videoId}.take(100).map {song->
+            if(song.thumbnailUrl==null) song.copy(thumbnailUrl=header?.thumbnailUrl) else song
+        })
+    }
+
+    suspend fun collection(browseId: String, onPage: ((Collection) -> Unit)? = null): Collection = io {''')
+edit('web/scripts/prepare-fixtures.mjs',''' const response=await fetch(upstream+entry.path,{signal:AbortSignal.timeout(30000)});
+ if(!response.ok)throw new Error('Could not fetch pinned test fixture '+entry.path);''',''' let response;
+ for(let attempt=0;attempt<4;attempt++){
+  try {response=await fetch(upstream+entry.path,{signal:AbortSignal.timeout(30000)});if(response.ok)break;}
+  catch(error){if(attempt===3)throw error;}
+  if(attempt<3)await new Promise(resolve=>setTimeout(resolve,500*2**attempt));
+ }
+ if(!response?.ok)throw new Error('Could not fetch pinned test fixture '+entry.path);''')
