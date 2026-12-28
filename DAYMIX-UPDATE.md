@@ -5,16 +5,25 @@ playlist for the device's local time: Midnight 00:00–05:00, Morning 05:00–11
 Noon 11:00–16:00, Evening 16:00–20:00 and Night 20:00–00:00. It refreshes within
 15 seconds of a boundary, including date/time-zone changes, while Home is open.
 The card names the selection from actual song/playlist metadata and shows the
-next refresh time. Genre and language labels are metadata inference, not audio
+next refresh time. Tap the cover to open a read-only playlist snapshot; Play mix,
+Shuffle or selecting a track explicitly starts playback. Closing the view leaves
+the existing queue untouched. Genre and language labels are metadata inference, not audio
 analysis. A new account uses its connected feed and available library until
 listening signals accumulate.
 
 Ranking uses likes, recent listens, repeated early skips, artist affinity and
 previous listening in the same time period. It creates at most 30 distinct
 tracks, preferring different consecutive artists. Selection is deterministic
-within the date/time period and profile for unchanged input data. It uses
-bounded local metadata and only the first page of one source playlist (at most 100 tracks); it does not download
-audio or change playback. Only pressing Play mix replaces the queue. Existing
+within the date/time period and profile for unchanged input data, with stronger
+period-specific metadata scores and a better shuffled tie-breaker. In addition to
+the bounded personalized source playlist (first page, up to 100 tracks), ECHO
+searches once per local period for a playlist whose title matches that period's
+mood, and reads at most 40 candidates from its first page. It includes up to 10
+new-to-you themed songs when enough familiar tracks are available, and can fill
+a smaller library from discovery. Explicit conflicting titles and unrelated
+discovery playlists are filtered; this is metadata inference, not a guarantee of
+audio mood. If no matching catalog source is available, the personalized mix
+remains usable. No music is downloaded and no playback is changed by mix creation. Existing
 Spotify playlist matching remains the existing provider integration.
 
 Fresh installations offer YouTube Music sign-in or an optional local profile.

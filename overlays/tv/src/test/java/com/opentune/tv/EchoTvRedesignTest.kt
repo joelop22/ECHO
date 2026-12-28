@@ -101,6 +101,11 @@ class EchoTvRedesignTest {
         val id=LibraryStore.createPlaylist("Night Drive");LibraryStore.addAllToPlaylist(id,songs)
         nav.memoryAt(0).loads["home"]=Load.Done(listOf(HomeShelf("Your rotation",songs.map {ShelfItem(it.title,it.artist,it.thumbnailUrl,it.videoId,null)})))
         show {TvShell(nav)};save("echo-v5-home")
+        val playing=nav.player.currentSong.value
+        compose.onNodeWithText("View mix").performClick()
+        compose.runOnIdle {assertTrue(nav.current is Dest.Daymix);assertEquals(playing,nav.player.currentSong.value)}
+        compose.onNodeWithTag("echo-tv-collection").assertIsDisplayed()
+        compose.runOnIdle {nav.back()}
         compose.onNodeWithText("Library").performClick()
         compose.onNodeWithText("Your library").assertIsDisplayed();save("echo-v5-library")
         compose.onNodeWithText("Night Drive").performClick();save("echo-v5-playlist")

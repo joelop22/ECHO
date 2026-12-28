@@ -53,6 +53,15 @@ await page.evaluate(async()=>{
 if(await page.getByRole('button',{name:'Continue without an account',exact:true}).isVisible())await page.getByRole('button',{name:'Continue without an account',exact:true}).click();
 await page.waitForSelector('.echo-desktop-hero');
 await page.waitForTimeout(600);
+const currentQueue=()=>page.evaluate(async()=>{const {usePlayer}=await import('/src/state/player.ts');const s=usePlayer.getState();return {track:s.nowPlaying?.videoId,queue:s.queue.map(e=>e.track.videoId),index:s.index};});
+const beforeMix=await currentQueue();
+await page.locator('.echo-daymix-open').click();
+await page.locator('dialog.echo-daymix-dialog[open]').waitFor();
+assert.deepEqual(await currentQueue(),beforeMix,'Opening a daymix must not start playback or replace the queue');
+await page.getByRole('button',{name:'Close playlist',exact:true}).click();
+await page.locator('dialog.echo-daymix-dialog').waitFor({state:'detached'});
+assert.deepEqual(await currentQueue(),beforeMix);
+console.log('Daymix cover opens a playlist without starting playback');
 for(const [width,height] of [[1920,1080],[1366,768],[1280,800],[900,650]]){
  await page.setViewportSize({width,height});
  await page.waitForFunction(h=>Math.abs(document.querySelector('#scrollable-page').getBoundingClientRect().bottom-h)<2,height);

@@ -36,8 +36,13 @@ edit(phone,'    val hero=EchoHomeChoices.pick(candidates,selected,seed)\n    Lau
             catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){}
         }
     }
-    val nativeMix=remember(echoProfile.key,period.stamp,liked,playlists,records,sourceSongs,sourceChoice?.title) {
-        com.opentune.data.daymix.NativeDaymix.build(liked,playlists,records,sourceSongs,echoProfile.key,clock,sourceChoice?.title.orEmpty())
+    var discovery by remember(echoProfile.key,period.stamp) {mutableStateOf(com.opentune.data.daymix.NativeDiscovery())}
+    val inspection=androidx.compose.ui.platform.LocalInspectionMode.current
+    LaunchedEffect(echoProfile.key,period.stamp,inspection) {
+        if(!inspection)discovery=com.opentune.data.daymix.NativeDaymix.discover(echoProfile.key,period)
+    }
+    val nativeMix=remember(echoProfile.key,period.stamp,liked,playlists,records,sourceSongs,sourceChoice?.title,discovery) {
+        com.opentune.data.daymix.NativeDaymix.build(liked,playlists,records,sourceSongs,echoProfile.key,clock,sourceChoice?.title.orEmpty(),discovery)
     }
     val refreshAt=remember(period.stamp){java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(period.nextAt))}
     val hero=EchoHomeChoice("daymix:${period.stamp}",nativeMix.mix.title,nativeMix.mix.subtitle+" · Refreshes $refreshAt",nativeMix.songs.firstOrNull()?.thumbnailUrl,songs=nativeMix.songs)
@@ -109,3 +114,58 @@ edit('web/scripts/prepare-fixtures.mjs',''' const response=await fetch(upstream+
   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,500*2**attempt));
  }
  if(!response?.ok)throw new Error('Could not fetch pinned test fixture '+entry.path);''')
+
+# The cover opens a snapshot of the generated playlist. Only the separate play
+# action or selecting a song changes the queue; account switches clear the preview.
+edit(phone,'    val openHero:()->Unit={hero?.let {h->if(h.songs.isNotEmpty()) actions.playAll(h.songs,0,false,h.title) else h.item?.let(onItemClick)}}','''    var preview by remember(echoProfile.key) {mutableStateOf<EchoHomeChoice?>(null)}
+    val openHero:()->Unit={preview=hero}
+    val playHero:()->Unit={if(hero.songs.isNotEmpty())actions.playAll(hero.songs,0,false,hero.title)}
+    preview?.let {mix->
+        androidx.compose.ui.window.Dialog(onDismissRequest={preview=null},
+            properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+            androidx.compose.material3.Surface(Modifier.fillMaxSize(),color=Color.Black) {
+                Column(Modifier.fillMaxSize().padding(horizontal=18.dp,vertical=14.dp)) {
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                        androidx.compose.material3.TextButton(onClick={preview=null}) {Text("Back")}
+                        Text("Your mix",fontSize=14.sp)
+                        Spacer(Modifier.width(46.dp))
+                    }
+                    LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                        item {
+                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+                                Artwork(mix.art,Modifier.size(104.dp),RoundedCornerShape(18.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(mix.title,fontSize=24.sp,fontWeight=FontWeight.Medium,maxLines=3)
+                                    Text(mix.subtitle,fontSize=12.sp,color=Color.White.copy(alpha=.7f))
+                                }
+                            }
+                        }
+                        item {
+                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                androidx.compose.material3.Button(enabled=mix.songs.isNotEmpty(),onClick={actions.playAll(mix.songs,0,false,mix.title);preview=null}) {Text("Play mix")}
+                                androidx.compose.material3.OutlinedButton(enabled=mix.songs.isNotEmpty(),onClick={actions.playAll(mix.songs,0,true,mix.title);preview=null}) {Text("Shuffle")}
+                            }
+                        }
+                        if(mix.songs.isEmpty())item {Text("No songs yet. Try again when recommendations load.",fontSize=14.sp,color=Color.White.copy(alpha=.7f))}
+                        items(mix.songs.size,key={mix.songs[it].videoId}) {i->
+                            val song=mix.songs[i]
+                            SongListItem(song,{actions.playAll(mix.songs,i,false,mix.title);preview=null},isCurrent=song.videoId==actions.currentVideoId,
+                                isPlaying=actions.isPlaying,onPlayNext={actions.playNext(song)},onAddToQueue={actions.addToQueue(song)})
+                        }
+                    }
+                }
+            }
+        }
+    }''')
+edit(phone,'EchoIconButton(AppIcons.PlayArrow, "Open ${hero.title}", openHero, glass = true)','EchoIconButton(AppIcons.PlayArrow, "Play mix", playHero, glass = true)')
+# TV destination is a read-only snapshot. Back restores focus on Home.
+tv='tv/src/main/java/com/opentune/tv/TvRoot.kt'
+if (root/tv).exists():
+    edit(tv,'    data class Local(val id: String) : Dest','    data class Daymix(val title:String,val subtitle:String,val songs:List<Song>,val art:String?) : Dest\n    data class Local(val id: String) : Dest')
+    edit(tv,'        is Dest.Local -> LocalPlaylistScreen(nav, dest.id)','''        is Dest.Daymix -> EchoTvSongListPage(nav,dest.title,dest.subtitle,dest.songs,dest.title,
+            "No songs yet. Try again when recommendations load.",dest.art,false,null,{
+                if(dest.songs.isNotEmpty())item {TvPillButton("Save mix",{
+                    com.opentune.data.library.LibraryStore.addAllToPlaylist(com.opentune.data.library.LibraryStore.createPlaylist(dest.title),dest.songs)
+                })}
+            }, "Your mix",true,"Songs")
+        is Dest.Local -> LocalPlaylistScreen(nav, dest.id)''')

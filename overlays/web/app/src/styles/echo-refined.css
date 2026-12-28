@@ -192,3 +192,18 @@
 .echo-player-tabs {margin:0 auto;min-height:44px;box-sizing:border-box;padding:4px 6px}
 @media(max-height:680px) {.echo-full-player[open]:not(.echo-night-player) {grid-template-rows:32px minmax(0,1fr) auto auto;gap:12px;padding-top:calc(var(--title-bar-height,0px) + 8px);padding-bottom:12px}.echo-player-title h1 {font-size:22px}.echo-player-title p {font-size:12px;margin-top:5px}.echo-player-cover {gap:12px}.echo-full-player .echo-player-controls {min-height:78px;padding:10px 20px}.echo-player-controls .echo-play {width:48px;height:48px}}
 @media(max-width:780px) {.echo-workspace>.echo-side-panel {inset:12px 20px calc(var(--echo-footer-height,160px) + 10px) auto}.echo-full-player .echo-player-controls {gap:16px;padding:10px 18px}.echo-player-controls>.echo-transport {gap:4px}.echo-player-controls .echo-icon {width:32px;min-width:32px}.echo-player-title h1 {font-size:21px}}
+
+/* The Home card opens its playlist. Its separate round Play control stays above this hit area. */
+.echo-daymix-open{position:absolute;inset:0;z-index:2;background:transparent;border:0;cursor:pointer;width:100%;height:100%}
+.echo-daymix-open:focus-visible{outline:2px solid #dcebed;outline-offset:-6px}
+.echo-daymix-dialog{position:fixed;inset:0;margin:auto;width:min(740px,calc(100% - 40px));max-height:calc(100% - 48px);border:1px solid #ffffff33;border-radius:24px;background:#101416;color:#fff;padding:0;overflow:auto}
+.echo-daymix-dialog::backdrop{background:#000b;backdrop-filter:blur(8px)}
+.echo-daymix-body{position:relative;padding:24px 30px 30px}
+.echo-daymix-close{position:absolute;right:18px;top:18px;border:0;background:#ffffff12;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;color:#fff;cursor:pointer;z-index:1}
+.echo-daymix-body .echo-collection-header{margin:8px 40px 18px 0;align-items:center}
+.echo-daymix-body .echo-collection-cover{width:126px;height:126px}
+.echo-daymix-body h2{font-size:25px;line-height:1.2;margin:7px 0}
+.echo-daymix-body .echo-toolbar{margin:14px 0 0}
+.echo-daymix-body .echo-daymix-index{flex:0 0 24px;color:#9baab2;text-align:center}
+.echo-daymix-body .echo-recording:hover{background:#ffffff08}
+@media(max-width:600px){.echo-daymix-body{padding:20px}.echo-daymix-body .echo-collection-header{gap:16px}.echo-daymix-body .echo-collection-cover{width:90px;height:90px}}

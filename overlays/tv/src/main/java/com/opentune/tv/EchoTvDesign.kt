@@ -75,7 +75,16 @@ internal fun EchoTvHero(item:ShelfItem?,onOpen:()->Unit) {
             catch(e:CancellationException){throw e}catch(_:Exception){failed=true}finally{loading=false}
         }
     }
-    val mix=remember(profile.key,period.stamp,liked,lists,history,source,item?.title){com.opentune.data.daymix.NativeDaymix.build(liked,lists,history,source,profile.key,clock,item?.title.orEmpty())}
+    var discovery by remember(profile.key,period.stamp){mutableStateOf(com.opentune.data.daymix.NativeDiscovery())}
+    val inspection=androidx.compose.ui.platform.LocalInspectionMode.current
+    LaunchedEffect(profile.key,period.stamp,inspection) {
+        if(!inspection)discovery=com.opentune.data.daymix.NativeDaymix.discover(profile.key,period)
+    }
+    val mix=remember(profile.key,period.stamp,liked,lists,history,source,item?.title,discovery){com.opentune.data.daymix.NativeDaymix.build(liked,lists,history,source,profile.key,clock,item?.title.orEmpty(),discovery)}
+    val openMix:()->Unit={
+        if(nav!=null)nav.open(Dest.Daymix(mix.mix.title,mix.mix.subtitle,mix.songs,mix.songs.firstOrNull()?.thumbnailUrl ?: item?.thumbnailUrl))
+        else onOpen()
+    }
     val refreshAt=remember(period.stamp){java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(period.nextAt))}
     Row(Modifier.safeSides().fillMaxWidth().heightIn(min=205.dp).testTag("echo-tv-feature"),horizontalArrangement=Arrangement.spacedBy(24.dp),verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -86,11 +95,11 @@ internal fun EchoTvHero(item:ShelfItem?,onOpen:()->Unit) {
                 TvPillButton(if(mix.songs.isNotEmpty()) "Play mix" else if(loading) "Loading…" else "Find your music",{
                     if(mix.songs.isNotEmpty()&&nav!=null)nav.playList(mix.songs,0,mix.mix.title)else onOpen()
                 },modifier=Modifier.testTag("echo-tv-daymix-play"),primary=true,icon=Icons.Rounded.PlayArrow,entryFocus=true,focusKey="echo:featured")
-                if(mix.songs.isNotEmpty()) TvPillButton("Save mix",{LibraryStore.addAllToPlaylist(LibraryStore.createPlaylist(mix.mix.title),mix.songs)})
+                TvPillButton("View mix",openMix,focusKey="echo:view-mix")
             }
             if(failed&&mix.songs.isEmpty())Text("Could not load this source. Your library is still available.",fontSize=12.sp,color=TvColors.TextDim)
         }
-        TvSurface({if(mix.songs.isNotEmpty()&&nav!=null)nav.playList(mix.songs,0,mix.mix.title)else onOpen()},Modifier.weight(1.15f).height(190.dp),container=Color.Transparent,shape=TvShapes.Card,focusKey="echo:hero-art") {_ ->Cover(mix.songs.firstOrNull()?.thumbnailUrl ?: item?.thumbnailUrl,Modifier.matchParentSize(),TvShapes.Card,px=TvArt.Large)}
+        TvSurface(openMix,Modifier.weight(1.15f).height(190.dp),container=Color.Transparent,shape=TvShapes.Card,focusKey="echo:hero-art") {_ ->Cover(mix.songs.firstOrNull()?.thumbnailUrl ?: item?.thumbnailUrl,Modifier.matchParentSize(),TvShapes.Card,px=TvArt.Large)}
     }
 }
 @Composable
