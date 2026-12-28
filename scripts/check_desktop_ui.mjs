@@ -54,13 +54,53 @@ if(await page.getByRole('button',{name:'Continue without an account',exact:true}
 await page.waitForSelector('.echo-desktop-hero');
 await page.waitForTimeout(600);
 const currentQueue=()=>page.evaluate(async()=>{const {usePlayer}=await import('/src/state/player.ts');const s=usePlayer.getState();return {track:s.nowPlaying?.videoId,queue:s.queue.map(e=>e.track.videoId),index:s.index};});
+// A full mix exercises row alignment, long labels, missing covers and scrolling.
+const originalHistory=await page.evaluate(async()=>{
+ const {queryClient}=await import('/src/lib/queryClient.ts');
+ const key=['music','library','recent'],history=queryClient.getQueryData(key);
+ const sample=history.pages[0].data.tracks[0];
+ const extra=Array.from({length:36},(_,i)=>({...sample,id:'mix-fixture-'+i,videoId:'mix-fixture-'+i,title:`Fixture ${i+1}: ${'Long recording title with additional performers and details '.repeat(4)}`,artists:[{id:null,name:'Fixture artist '+i}],thumbnail:i%2?null:sample.thumbnail}));
+ queryClient.setQueryData(key,{...history,pages:[{...history.pages[0],data:{...history.pages[0].data,tracks:[...history.pages[0].data.tracks,...extra]}}]});
+ return history;
+});
+await page.waitForFunction(()=>document.querySelector('.echo-desktop-hero-copy p')?.textContent.includes('30 songs'));
 const beforeMix=await currentQueue();
 await page.locator('.echo-daymix-open').click();
-await page.locator('dialog.echo-daymix-dialog[open]').waitFor();
+const mixDialog=page.locator('dialog.echo-daymix-dialog[open]');
+await mixDialog.waitFor();
 assert.deepEqual(await currentQueue(),beforeMix,'Opening a daymix must not start playback or replace the queue');
+assert.equal(await mixDialog.locator('.echo-daymix-track').count(),30);
+for(const [width,height] of [[1920,1080],[1366,768],[900,650],[540,480]]){
+ await page.setViewportSize({width,height});
+ const geometry=await mixDialog.evaluate(dialog=>{
+  const list=dialog.querySelector('.echo-daymix-tracks'),rows=[...list.querySelectorAll('.echo-daymix-track')];
+  list.scrollTop=0;
+  const r=el=>el.getBoundingClientRect(),head=dialog.querySelector('.echo-collection-header'),close=dialog.querySelector('.echo-daymix-close');
+  const top=r(head).top,closeY=r(close).top;
+  const aligned=rows.every(row=>{
+   const [index,cover,copy,play]=[...row.children].map(r),b=r(row);
+   const centered=x=>Math.abs((x.top+x.bottom-b.top-b.bottom)/2)<2;
+   return b.height>=56&&b.height<=72&&index.right<=cover.left&&cover.right<=copy.left&&copy.right<=play.left&&play.right<=b.right&&[index,cover,copy,play].every(centered)&&Math.abs(cover.width-cover.height)<1;
+  });
+  const noOverflow=list.scrollWidth<=list.clientWidth+1;
+  const visibleRows=rows.filter(row=>r(row).bottom<=r(list).bottom&&r(row).top>=r(list).top).length;
+  list.scrollTop=list.scrollHeight;
+  const lastVisible=r(rows.at(-1)).bottom<=r(list).bottom+1;
+  const headerFixed=Math.abs(r(head).top-top)<1&&Math.abs(r(close).top-closeY)<1;
+  const fits=r(dialog).top>=0&&r(dialog).bottom<=innerHeight&&r(dialog).left>=0&&r(dialog).right<=innerWidth;
+  const scrollable=list.scrollHeight>list.clientHeight&&list.scrollTop>0;
+  list.scrollTop=0;
+  return {aligned,noOverflow,visibleRows,lastVisible,headerFixed,fits,scrollable,hasEllipsis:rows.some(row=>{const el=row.querySelector('strong');return el.scrollWidth>el.clientWidth;})};
+ });
+ assert.ok(geometry.aligned&&geometry.noOverflow&&geometry.visibleRows>=3&&geometry.lastVisible&&geometry.headerFixed&&geometry.fits&&geometry.scrollable&&geometry.hasEllipsis,JSON.stringify({width,height,...geometry}));
+ await page.screenshot({path:resolve(out,`daymix-${width}.png`)});
+ console.log(`${width}x${height}: Daymix shows horizontal song rows; header stays visible; all 30 tracks can be reached`);
+}
 await page.getByRole('button',{name:'Close playlist',exact:true}).click();
 await page.locator('dialog.echo-daymix-dialog').waitFor({state:'detached'});
 assert.deepEqual(await currentQueue(),beforeMix);
+await page.setViewportSize({width:1280,height:800});
+await page.evaluate(async history=>{const {queryClient}=await import('/src/lib/queryClient.ts');queryClient.setQueryData(['music','library','recent'],history);},originalHistory);
 console.log('Daymix cover opens a playlist without starting playback');
 for(const [width,height] of [[1920,1080],[1366,768],[1280,800],[900,650]]){
  await page.setViewportSize({width,height});

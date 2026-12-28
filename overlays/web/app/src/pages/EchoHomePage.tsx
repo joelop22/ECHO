@@ -42,8 +42,10 @@ function DaymixPreview({mix,close}:{mix:MixPreview;close:()=>void}){
     <div className="echo-collection-header"><EchoArtwork src={mix.art} className="echo-collection-cover"/><div><p>{mix.period.label} MIX</p><h2>{mix.title}</h2><p>{mix.subtitle}</p>
      <div className="echo-toolbar"><button className="echo-button" disabled={!mix.tracks.length} onClick={()=>start(0)}><Play size={17}/>Play mix</button><button className="echo-button secondary" disabled={!mix.tracks.length} onClick={()=>{shuffleList(mix.tracks,context);close();}}><Shuffle size={17}/>Shuffle</button></div>
     </div></div>
-    {!mix.tracks.length&&<p className="echo-muted">No songs are available yet. Try again when your library or recommendations load.</p>}
-    {mix.tracks.map((t,i)=><button className="echo-recording" key={t.videoId} onClick={()=>start(i)}><span className="echo-daymix-index">{i+1}</span><EchoArtwork src={t.thumbnail}/><span><strong>{t.title}</strong><small>{t.artists.map(a=>a.name).join(', ')}</small></span><Play size={16}/></button>)}
+    <div className="echo-daymix-tracks" role="group" aria-label="Mix songs">
+     {!mix.tracks.length&&<p className="echo-muted">No songs are available yet. Try again when your library or recommendations load.</p>}
+     {mix.tracks.map((t,i)=><button className="echo-recording echo-daymix-track" key={t.videoId} onClick={()=>start(i)}><span className="echo-daymix-index">{i+1}</span><EchoArtwork src={t.thumbnail}/><span className="echo-daymix-copy"><strong title={t.title}>{t.title}</strong><small title={t.artists.map(a=>a.name).join(', ')}>{t.artists.map(a=>a.name).join(', ')}</small></span><Play size={16} aria-hidden="true"/></button>)}
+    </div>
    </div>
  </dialog>;
 }
