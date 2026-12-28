@@ -72,6 +72,13 @@ assert.deepEqual(await currentQueue(),beforeMix,'Opening a daymix must not start
 assert.equal(await mixDialog.locator('.echo-daymix-track').count(),30);
 for(const [width,height] of [[1920,1080],[1366,768],[900,650],[540,480]]){
  await page.setViewportSize({width,height});
+ // Chromium can report the old dynamic-viewport units for a frame after resizing.
+ // Wait for the dialog to settle at the new viewport, not just for setViewportSize.
+ await page.waitForFunction(([w,h])=>{
+  const d=document.querySelector('dialog.echo-daymix-dialog[open]'),b=d?.getBoundingClientRect();
+  return innerWidth===w&&innerHeight===h&&b&&b.top>=0&&b.bottom<=h+1&&b.left>=0&&b.right<=w+1;
+ },[width,height],{timeout:5000});
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const geometry=await mixDialog.evaluate(dialog=>{
   const list=dialog.querySelector('.echo-daymix-tracks'),rows=[...list.querySelectorAll('.echo-daymix-track')];
   list.scrollTop=0;
@@ -87,7 +94,7 @@ for(const [width,height] of [[1920,1080],[1366,768],[900,650],[540,480]]){
   list.scrollTop=list.scrollHeight;
   const lastVisible=r(rows.at(-1)).bottom<=r(list).bottom+1;
   const headerFixed=Math.abs(r(head).top-top)<1&&Math.abs(r(close).top-closeY)<1;
-  const fits=r(dialog).top>=0&&r(dialog).bottom<=innerHeight&&r(dialog).left>=0&&r(dialog).right<=innerWidth;
+  const fits=r(dialog).top>=-1&&r(dialog).bottom<=innerHeight+1&&r(dialog).left>=-1&&r(dialog).right<=innerWidth+1;
   const scrollable=list.scrollHeight>list.clientHeight&&list.scrollTop>0;
   list.scrollTop=0;
   return {aligned,noOverflow,visibleRows,lastVisible,headerFixed,fits,scrollable,hasEllipsis:rows.some(row=>{const el=row.querySelector('strong');return el.scrollWidth>el.clientWidth;})};
